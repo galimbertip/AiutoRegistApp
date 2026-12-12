@@ -2,6 +2,9 @@
 
 Schema versioni: **V.major.minor.patch**. Le stesse note sono in `js/versione.js` e l'app le mostra all'avvio dopo un aggiornamento.
 
+## V.0.1.3 — 2026-12-12 · Dal dispositivo al server in un tocco
+- Quando colleghi il server e lì il copione non c'è ancora, l'app propone di caricare quello che hai su questo dispositivo
+
 ## V.0.1.2 — 2026-12-12 · Stesso copione su tutti i dispositivi
 - Server installabile solo dal browser: file unico del Worker (`worker/dist/aiutoregistapp-worker.js`) da incollare in Cloudflare e guida passo passo (`INSTALLA.md`)
 - "Collega un altro dispositivo": un link che collega telefono o tablet allo stesso server

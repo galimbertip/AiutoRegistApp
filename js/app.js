@@ -596,6 +596,15 @@ export async function avvio() {
     toast('Offline: stai vedendo l\'ultima copia salvata', true, 4000);
   }
   disegna(); pianificaSync();
+  // server ancora vuoto ma su questo dispositivo c'è un copione locale: proponi di caricarlo
+  const loc = LS.get('copioneLocale');
+  if (A.store.tipo === 'remoto' && A.ruolo === 'admin' && !A.doc.blocchi.length && loc?.blocchi?.length) {
+    const nb = loc.blocchi.filter((b) => b.tipo === 'battuta').length;
+    if (await conferma('Il server è ancora vuoto', `<p>Su questo dispositivo c'è il copione <b>${esc(loc.titolo || '')}</b> (${nb} battute) che avevi in modalità locale.</p><p>Lo carico sul server? Da quel momento lo vedranno tutti i dispositivi collegati.</p>`, '⬆ Carica sul server')) {
+      const r = await esegui([{ op: 'copione.importa', copione: loc }]);
+      if (r) toast('Copione caricato sul server ✓');
+    }
+  }
 }
 
 // eventi globali

@@ -3,11 +3,17 @@
 // A ogni rilascio aggiornare: VERSIONE, STORIA e CHANGELOG.md
 // All'avvio l'app confronta VERSIONE con l'ultima vista sul dispositivo e mostra le novità.
 
-export const VERSIONE = 'V.0.1.2';
+export const VERSIONE = 'V.0.1.3';
 export const NOME = 'AiutoRegistApp';
 export const MARCHIO = 'GPverse';
 
 export const STORIA = [
+  {
+    versione: 'V.0.1.3', data: '2026-12-12', titolo: 'Dal dispositivo al server in un tocco',
+    novita: [
+      'Quando colleghi il server e lì il copione non c\'è ancora, l\'app propone di caricare quello che hai su questo dispositivo',
+    ],
+  },
   {
     versione: 'V.0.1.2', data: '2026-12-12', titolo: 'Stesso copione su tutti i dispositivi',
     novita: [
