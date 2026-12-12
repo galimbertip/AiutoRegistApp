@@ -578,6 +578,9 @@ function pianificaSync() {
 }
 
 export async function avvio() {
+  // link "collega un altro dispositivo": ?server=https://...
+  const q = new URLSearchParams(location.search).get('server');
+  if (q && /^https:\/\/[^\s]+$/.test(q)) { LS.set('server', q.replace(/\/+$/, '')); history.replaceState(null, '', location.pathname); }
   A.store = creaStore();
   statoRete('');
   disegnaTestata();

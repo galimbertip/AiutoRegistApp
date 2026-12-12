@@ -44,6 +44,8 @@ Senza server l'app funziona in **modalità locale** (dati nel browser, istantane
 
 ## Installazione (una volta sola)
 
+> **Senza riga di comando**: segui **[INSTALLA.md](INSTALLA.md)** (tutto dal browser, 15–20 minuti). Qui sotto la versione con Node.js.
+
 ### 1. L'app su GitHub Pages
 Repo `AiutoRegistApp` → **Settings → Pages** → *Deploy from a branch* → `main` / `(root)`.
 L'app sarà su `https://galimbertip.github.io/AiutoRegistApp/`.

@@ -237,10 +237,11 @@ export function altro(v) {
 
     ${admin && A.store.tipo === 'remoto' ? '<div class="scheda" id="accessi"><h2>🔑 Accessi</h2><p class="nota-dim">Carico…</p></div>' : ''}
 
+    ${A.store.tipo === 'locale' ? `<div class="scheda" style="border-color:var(--acc)"><h2>⚠️ Stai lavorando solo su questo dispositivo</h2><p>In modalità locale PC e telefono hanno <b>due copie separate</b> del copione. Per lavorare sullo stesso copione da qualsiasi dispositivo collega il server: <a href="https://github.com/galimbertip/AiutoRegistApp/blob/main/INSTALLA.md" target="_blank" rel="noopener">guida (15–20 minuti, solo dal browser)</a>.</p></div>` : ''}
     <div class="scheda"><h2>🔌 Dove sono i dati</h2>
       <p class="nota-dim">${A.store.tipo === 'remoto' ? 'Server: <b>' + esc(A.store.url) + '</b> (copione nel repo GitHub privato, ogni salvataggio è una versione).' : 'Modalità locale: il copione è salvato solo in questo browser. Fai backup ogni tanto.'}</p>
       <label class="campo">Indirizzo del server (Cloudflare Worker)</label><input type="url" id="srv" value="${esc(LS.get('server', ''))}" placeholder="https://aiutoregistapp.tuonome.workers.dev">
-      <div class="riga" style="margin-top:8px"><button class="btn blu" id="colleg">Collega al server</button>${A.store.tipo === 'remoto' ? '<button class="btn" data-azione="locale">Passa alla modalità locale</button>' : ''}
+      <div class="riga" style="margin-top:8px"><button class="btn blu" id="colleg">Collega al server</button>${A.store.tipo === 'remoto' ? '<button class="btn" id="altroDisp">📱 Collega un altro dispositivo</button>' : ''}${A.store.tipo === 'remoto' ? '<button class="btn" data-azione="locale">Passa alla modalità locale</button>' : ''}
       ${A.store.tipo === 'remoto' && admin && LS.get('copioneLocale') ? '<button class="btn" id="suServer">⬆ Carica sul server il copione locale</button>' : ''}</div></div>
 
     <div class="scheda"><h2>ℹ️ Info</h2>
@@ -261,6 +262,12 @@ export function altro(v) {
     try { const info = await new StoreRemoto(url).info(); if (!info.configurato) toast('Server raggiungibile ma non configurato (token o KV mancanti)', true, 5000); LS.set('server', url); location.reload(); }
     catch (e) { toast('Server non raggiungibile: ' + e.message, true, 5000); }
   };
+  $('#altroDisp') && ($('#altroDisp').onclick = async () => {
+    const link = location.origin + location.pathname + '?server=' + encodeURIComponent(A.store.url);
+    if (navigator.share) { try { await navigator.share({ title: 'AiutoRegistApp', text: 'Apri AiutoRegistApp collegata al server', url: link }); return; } catch { /* annullato */ } }
+    finestra({ titolo: '📱 Collega un altro dispositivo', html: `<p>Apri questo link sull'altro dispositivo (mandatelo per messaggio o email): l'app si collega da sola al server, poi entri con il tuo nome utente.</p><input type="text" readonly value="${esc(link)}" onclick="this.select()">`,
+      pulsanti: [{ testo: 'Copia link', classe: 'oro', valore: async () => { await navigator.clipboard?.writeText(link); toast('Link copiato'); return true; } }] });
+  });
   $('#suServer') && ($('#suServer').onclick = async () => {
     const loc = LS.get('copioneLocale');
     if (await conferma('Carica sul server', `<p>Il copione del server viene sostituito da quello locale (${loc.blocchi.length} blocchi). Lo storico del server lo conserva comunque.</p>`, 'Carica')) esegui([{ op: 'copione.importa', copione: loc }]);

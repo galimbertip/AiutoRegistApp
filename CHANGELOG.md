@@ -2,6 +2,11 @@
 
 Schema versioni: **V.major.minor.patch**. Le stesse note sono in `js/versione.js` e l'app le mostra all'avvio dopo un aggiornamento.
 
+## V.0.1.2 — 2026-12-12 · Stesso copione su tutti i dispositivi
+- Server installabile solo dal browser: file unico del Worker (`worker/dist/aiutoregistapp-worker.js`) da incollare in Cloudflare e guida passo passo (`INSTALLA.md`)
+- "Collega un altro dispositivo": un link che collega telefono o tablet allo stesso server
+- Avviso chiaro quando si lavora in modalità locale (copia solo su questo dispositivo)
+
 ## V.0.1.1 — 2026-12-12 · Import da Word e Google Docs
 - Importa un copione da Word (.docx), anche scaricato da Google Docs: riconosce ruoli, battute, atti, quadri, "chi c'è in scena", indicazioni di scena ed elenco personaggi e interpreti
 - File non riconosciuti (immagini, PDF, ecc.) vengono rifiutati con un messaggio chiaro invece di finire nel copione
