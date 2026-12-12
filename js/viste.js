@@ -245,7 +245,7 @@ export function altro(v) {
       ${A.store.tipo === 'remoto' && admin && LS.get('copioneLocale') ? '<button class="btn" id="suServer">⬆ Carica sul server il copione locale</button>' : ''}</div></div>
 
     <div class="scheda"><h2>ℹ️ Info</h2>
-      <p><b>AiutoRegistApp ${VERSIONE}</b> · <a href="#" id="nov">novità</a> · <a href="https://github.com/galimbertip/AiutoRegistApp" target="_blank" rel="noopener">GitHub</a></p>
+      <p><b>AiutoRegistApp ${VERSIONE}</b> · <a href="#" id="nov">novità</a> · <a href="#" id="forzaAgg">forza aggiornamento</a> · <a href="https://github.com/galimbertip/AiutoRegistApp" target="_blank" rel="noopener">GitHub</a></p>
       <p class="nota-dim">${esc(FIRMA.testo)}<br>Firma codificata: ${firmaIntegra() ? '✔ integra' : '✖ alterata'} — «${esc(decodificaFirma())}»</p></div>
     <footer class="firma">GPverse · ${VERSIONE}</footer>`;
 
@@ -256,6 +256,7 @@ export function altro(v) {
   $('#loc').onclick = () => locandina();
   $('#coda').onclick = () => proiettaTitoli();
   $('#nov').onclick = (e) => { e.preventDefault(); $('#versione').click(); };
+  $('#forzaAgg').onclick = async (e) => { e.preventDefault(); (await import('./app.js')).aggiornaOra(); };
   $('#imp') && ($('#imp').onclick = () => importa());
   $('#colleg').onclick = async () => {
     const url = $('#srv').value.trim().replace(/\/+$/, ''); if (!/^https:\/\//.test(url)) return toast('Serve un indirizzo https://', true);

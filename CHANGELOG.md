@@ -2,6 +2,11 @@
 
 Schema versioni: **V.major.minor.patch**. Le stesse note sono in `js/versione.js` e l'app le mostra all'avvio dopo un aggiornamento.
 
+## V.0.1.4 — 2026-12-12 · Aggiornamenti che arrivano davvero
+- Il pulsante "Aggiorna ora" scarica di nuovo l'app saltando la cache del browser (prima sul telefono poteva restare la versione vecchia)
+- Service worker "prima la rete": l'app controlla sempre se ci sono file nuovi e, offline, si apre con l'ultima versione scaricata
+- In Altro → Info: "forza aggiornamento"
+
 ## V.0.1.3 — 2026-12-12 · Dal dispositivo al server in un tocco
 - Quando colleghi il server e lì il copione non c'è ancora, l'app propone di caricare quello che hai su questo dispositivo
 

@@ -546,6 +546,18 @@ function novita(forza = false) {
     pulsanti: [{ testo: 'Andiamo in scena 🎭', valore: true, classe: 'oro' }],
   });
 }
+// scarica di nuovo tutti i file dell'app saltando la cache del browser, poi ricarica
+export async function aggiornaOra() {
+  toast('Aggiorno l\'app…', false, 8000);
+  const file = ['./', 'index.html', 'sw.js', 'manifest.webmanifest', 'css/app.css', 'assets/icon.svg',
+    ...['app', 'viste', 'ui', 'model', 'store', 'formato', 'export', 'importa-docx', 'versione', 'firma'].map((f) => `js/${f}.js`)];
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update();
+    if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+    await Promise.all(file.map((f) => fetch(f, { cache: 'reload' }).catch(() => {})));
+  } catch { /* pazienza, ricarico comunque */ }
+  location.replace(location.pathname + '?agg=' + Date.now());
+}
 // controlla se sul sito è uscita una versione nuova mentre l'app è aperta
 async function controllaAggiornamento() {
   try {
@@ -553,7 +565,7 @@ async function controllaAggiornamento() {
     const v = t.match(/VERSIONE\s*=\s*'([^']+)'/)?.[1];
     if (v && v !== VERSIONE && !controllaAggiornamento._detto) {
       controllaAggiornamento._detto = true;
-      if (await conferma('Nuova versione disponibile', `<p>È uscita la <b>${esc(v)}</b> (tu hai la ${VERSIONE}). Ricarico l'app? Ti mostrerò cosa è cambiato.</p>`, 'Aggiorna ora')) location.reload();
+      if (await conferma('Nuova versione disponibile', `<p>È uscita la <b>${esc(v)}</b> (tu hai la ${VERSIONE}). Aggiorno l'app? Ti mostrerò cosa è cambiato.</p>`, 'Aggiorna ora')) aggiornaOra();
     }
   } catch { /* offline */ }
 }
@@ -579,6 +591,7 @@ function pianificaSync() {
 
 export async function avvio() {
   // link "collega un altro dispositivo": ?server=https://...
+  if (location.search.includes('agg=')) history.replaceState(null, '', location.pathname);
   const q = new URLSearchParams(location.search).get('server');
   if (q && /^https:\/\/[^\s]+$/.test(q)) { LS.set('server', q.replace(/\/+$/, '')); history.replaceState(null, '', location.pathname); }
   A.store = creaStore();
@@ -625,6 +638,6 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { A.sel = 
 
 if (!firmaIntegra()) $('#firmaKo').hidden = false;
 console.info('%cGPverse%c AiutoRegistApp ' + VERSIONE + ' — ' + FIRMA.testo, 'background:#f0b030;color:#1a1208;font-weight:800;padding:2px 6px;border-radius:4px', 'color:#9a94b4');
-avvio().then(() => { novita(); setInterval(controllaAggiornamento, 15 * 60e3); setTimeout(controllaAggiornamento, 20e3); });
+avvio().then(() => { novita(); setInterval(controllaAggiornamento, 15 * 60e3); setTimeout(controllaAggiornamento, 4e3); });
 
 export { mappaPosizioni };

@@ -3,11 +3,19 @@
 // A ogni rilascio aggiornare: VERSIONE, STORIA e CHANGELOG.md
 // All'avvio l'app confronta VERSIONE con l'ultima vista sul dispositivo e mostra le novità.
 
-export const VERSIONE = 'V.0.1.3';
+export const VERSIONE = 'V.0.1.4';
 export const NOME = 'AiutoRegistApp';
 export const MARCHIO = 'GPverse';
 
 export const STORIA = [
+  {
+    versione: 'V.0.1.4', data: '2026-12-12', titolo: 'Aggiornamenti che arrivano davvero',
+    novita: [
+      'Il pulsante "Aggiorna ora" scarica di nuovo l\'app saltando la cache del browser (prima sul telefono poteva restare la versione vecchia)',
+      'L\'app controlla sempre se ci sono file nuovi e, se sei offline, si apre lo stesso con l\'ultima versione scaricata',
+      'In Altro → Info: "forza aggiornamento"',
+    ],
+  },
   {
     versione: 'V.0.1.3', data: '2026-12-12', titolo: 'Dal dispositivo al server in un tocco',
     novita: [
