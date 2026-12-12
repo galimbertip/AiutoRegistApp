@@ -7,6 +7,7 @@ import { FIRMA, decodificaFirma, firmaIntegra } from './firma.js';
 import { blocco, personaggio, dove, RUOLI, RUOLI_TROUPE, titoliDiCoda, TIPI_NOTA } from './model.js';
 import { LS, StoreRemoto } from './store.js';
 import { leggiGpc } from './formato.js';
+import { leggiDocx } from './importa-docx.js';
 import { documentoWord, testoGobbo, jsonGobbo, gpc, backup, testoTitoliDiCoda } from './export.js';
 import { $, $$, esc, ricco, toast, quando, dataIt, giorno, finestra, conferma, chiediTesto, diffParole, scarica, leggiFile, nomeFile } from './ui.js';
 
@@ -232,7 +233,7 @@ export function altro(v) {
         <button class="btn" data-x="backup">💾 Backup completo (.json)</button>
       </div><p class="nota-dim">Il Gobbo Digitale accetta .txt, .pdf, .docx e .json: il .txt è il più sicuro, oppure il Word attori.</p></div>
 
-    ${admin ? `<div class="scheda"><h2>⬆ Importa</h2><p class="nota-dim">Sostituisce il copione (il diario resta). File: .json di AiutoRegistApp o testo in formato .gpc.</p><button class="btn" id="imp">Importa un copione</button></div>` : ''}
+    ${admin ? `<div class="scheda"><h2>⬆ Importa</h2><p class="nota-dim">Sostituisce il copione (il diario resta). File: Word <b>.docx</b> (anche scaricato da Google Docs: File → Scarica → Microsoft Word), .json di AiutoRegistApp, oppure testo .gpc / .txt.</p><button class="btn" id="imp">Importa un copione</button></div>` : ''}
 
     ${admin && A.store.tipo === 'remoto' ? '<div class="scheda" id="accessi"><h2>🔑 Accessi</h2><p class="nota-dim">Carico…</p></div>' : ''}
 
@@ -305,12 +306,18 @@ async function pannelloAccessi() {
 
 // ----------------------------------------------------------------- import / export
 export async function importa() {
-  const f = await leggiFile('.json,.gpc,.txt,application/json,text/plain'); if (!f) return;
+  const f = await leggiFile('.docx,.json,.gpc,.txt,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/json,text/plain', 'buffer'); if (!f) return;
+  const byte = new Uint8Array(f.dati);
+  const testo = () => new TextDecoder().decode(byte);
   let nuovo;
   try {
-    if (/\.json$/i.test(f.nome)) { nuovo = JSON.parse(f.dati); if (!Array.isArray(nuovo.blocchi)) throw new Error('Non è un copione di AiutoRegistApp'); }
-    else nuovo = leggiGpc(f.dati);
-  } catch (e) { return toast('File non valido: ' + e.message, true, 4000); }
+    if (byte[0] === 0x50 && byte[1] === 0x4b) nuovo = await leggiDocx(f.dati);                // Word (.docx), anche da Google Docs
+    else if (byte[0] === 0x25 && byte[1] === 0x50) throw new Error('i PDF non si importano: da Google Docs scarica in formato Word (.docx)');
+    else if (/^\s*\{/.test(testo().slice(0, 50))) { nuovo = JSON.parse(testo()); if (!Array.isArray(nuovo.blocchi)) throw new Error('non è un copione di AiutoRegistApp'); }
+    else if (byte.slice(0, 2000).some((x) => x === 0)) throw new Error('formato non riconosciuto (usa .docx, .json, .gpc o .txt)');
+    else nuovo = leggiGpc(testo());
+  } catch (e) { return toast('Import non riuscito: ' + e.message, true, 6000); }
+  if (!nuovo.blocchi.some((b) => b.tipo === 'battuta')) return toast('Nel file non ho trovato battute: niente da importare. Per un testo usa il formato "RUOLO: battuta" (vedi FORMATO.md).', true, 7000);
   const nb = nuovo.blocchi.filter((b) => b.tipo === 'battuta').length;
   const ok = await conferma('Importa copione', `<p><b>${esc(nuovo.titolo || f.nome)}</b>: ${nuovo.personaggi.length} personaggi, ${nb} battute, ${nuovo.blocchi.filter((b) => b.tipo === 'quadro').length} quadri.</p><p class="nota-dim">Il copione attuale viene sostituito (resta nello storico).</p>`, 'Importa');
   if (ok) { await esegui([{ op: 'copione.importa', copione: nuovo }]); vai('copione'); }

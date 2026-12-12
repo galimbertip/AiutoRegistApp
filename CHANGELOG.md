@@ -2,6 +2,11 @@
 
 Schema versioni: **V.major.minor.patch**. Le stesse note sono in `js/versione.js` e l'app le mostra all'avvio dopo un aggiornamento.
 
+## V.0.1.1 — 2026-12-12 · Import da Word e Google Docs
+- Importa un copione da Word (.docx), anche scaricato da Google Docs: riconosce ruoli, battute, atti, quadri, "chi c'è in scena", indicazioni di scena ed elenco personaggi e interpreti
+- File non riconosciuti (immagini, PDF, ecc.) vengono rifiutati con un messaggio chiaro invece di finire nel copione
+- Non si importa più un file senza battute
+
 ## V.0.1.0 — 2026-12-12 · Prima versione: il copione di regia
 - Copione strutturato: ogni battuta è una scheda con personaggio, testo e didascalie, letto da telefono e PC
 - Modifiche in prova senza rifare l'impaginazione: modifica, dividi, unisci, sposta, cambia personaggio, taglia e ripristina

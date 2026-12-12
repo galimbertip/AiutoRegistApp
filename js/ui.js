@@ -101,10 +101,10 @@ export function scarica(nome, dati, tipo = 'application/octet-stream') {
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
 }
 
-export function leggiFile(accept, comeTesto = true) {
+export function leggiFile(accept, comeTesto = true) { // comeTesto: true = testo, false = dataURL, 'buffer' = ArrayBuffer
   return new Promise((ok) => {
     const i = document.createElement('input'); i.type = 'file'; i.accept = accept;
-    i.onchange = () => { const f = i.files[0]; if (!f) return ok(null); const r = new FileReader(); r.onload = () => ok({ nome: f.name, dati: r.result, file: f }); comeTesto ? r.readAsText(f) : r.readAsDataURL(f); };
+    i.onchange = () => { const f = i.files[0]; if (!f) return ok(null); const r = new FileReader(); r.onload = () => ok({ nome: f.name, dati: r.result, file: f }); comeTesto === 'buffer' ? r.readAsArrayBuffer(f) : comeTesto ? r.readAsText(f) : r.readAsDataURL(f); };
     i.click();
   });
 }

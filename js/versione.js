@@ -3,11 +3,19 @@
 // A ogni rilascio aggiornare: VERSIONE, STORIA e CHANGELOG.md
 // All'avvio l'app confronta VERSIONE con l'ultima vista sul dispositivo e mostra le novità.
 
-export const VERSIONE = 'V.0.1.0';
+export const VERSIONE = 'V.0.1.1';
 export const NOME = 'AiutoRegistApp';
 export const MARCHIO = 'GPverse';
 
 export const STORIA = [
+  {
+    versione: 'V.0.1.1', data: '2026-12-12', titolo: 'Import da Word e Google Docs',
+    novita: [
+      'Importa un copione da Word (.docx), anche scaricato da Google Docs: riconosce ruoli, battute, atti, quadri, "chi c\'è in scena", indicazioni di scena ed elenco personaggi e interpreti',
+      'File non riconosciuti (immagini, PDF, ecc.) vengono rifiutati con un messaggio chiaro invece di finire nel copione',
+      'Non si importa più un file senza battute',
+    ],
+  },
   {
     versione: 'V.0.1.0', data: '2026-12-12', titolo: 'Prima versione: il copione di regia',
     novita: [
