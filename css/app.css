@@ -1,0 +1,158 @@
+/* AiutoRegistApp — stile GPverse (stessa palette di GPverse Engine / Atelier)
+   (c) GPverse — Paolo Galimberti */
+:root {
+  --bg: #0e0d16; --panel: #16142a; --panel2: #1d1a36; --line: #2c2846; --txt: #ece8f4; --dim: #9a94b4;
+  --acc: #f0b030; --acc2: #6a8cff; --ok: #46c98b; --ko: #ff6b6b; --viola: #7a5bd8;
+  --col: 112px; --carta: #f7f3ea; --inchiostro: #1d1a26;
+  --r: 12px; --ombra: 0 10px 30px rgba(0,0,0,.45);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--txt); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { min-height: 100dvh; display: flex; flex-direction: column; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--acc2); }
+
+/* ---- testata */
+header.top { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: rgba(14,13,22,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+header.top img { width: 34px; height: 34px; flex: none; }
+header.top h1 { margin: 0; font-size: 16px; line-height: 1.15; min-width: 0; }
+header.top h1 small { display: block; color: var(--dim); font-size: 11.5px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.badge { padding: 3px 9px; border: 1px solid var(--acc); color: var(--acc); border-radius: 999px; font-size: 12px; background: none; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.spazio { flex: 1; }
+.chip-io { font-size: 12px; color: var(--dim); background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; white-space: nowrap; cursor: pointer; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; }
+.stato-rete { width: 9px; height: 9px; border-radius: 50%; background: var(--dim); flex: none; }
+.stato-rete.ok { background: var(--ok); } .stato-rete.ko { background: var(--ko); } .stato-rete.loc { background: var(--acc); }
+
+/* ---- barra della prova */
+.prova-bar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 13px; background: linear-gradient(90deg, #2a1f10, #16142a); border-bottom: 1px solid var(--line); }
+.prova-bar.off { background: var(--panel); color: var(--dim); }
+.pallino { width: 8px; height: 8px; border-radius: 50%; background: var(--ko); box-shadow: 0 0 0 0 rgba(255,107,107,.7); animation: pulsa 1.8s infinite; flex: none; }
+@keyframes pulsa { 70% { box-shadow: 0 0 0 8px rgba(255,107,107,0); } 100% { box-shadow: 0 0 0 0 rgba(255,107,107,0); } }
+.cassetta { margin-left: auto; }
+
+/* ---- contenitore e schede */
+main { flex: 1; width: 100%; max-width: 980px; margin: 0 auto; padding: 10px 10px 96px; }
+nav.schede { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: flex; background: rgba(22,20,42,.97); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+nav.schede button { flex: 1; background: none; border: 0; color: var(--dim); padding: 8px 2px 7px; font-size: 11px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1px; position: relative; }
+nav.schede button b { font-size: 19px; font-weight: 400; line-height: 1; }
+nav.schede button.on { color: var(--acc); }
+nav.schede .num { position: absolute; top: 3px; left: 54%; background: var(--ko); color: #fff; font-size: 10px; border-radius: 999px; padding: 0 5px; font-weight: 700; }
+
+/* ---- comandi */
+.btn { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; cursor: pointer; }
+.btn:hover { border-color: #4a4470; }
+.btn.oro { background: var(--acc); color: #1a1208; border-color: var(--acc); font-weight: 700; }
+.btn.blu { background: #232050; border-color: var(--acc2); }
+.btn.rosso { border-color: var(--ko); color: var(--ko); }
+.btn.verde { background: #163a2a; border-color: var(--ok); color: #bff3d9; font-weight: 700; }
+.btn.piccolo { padding: 4px 9px; font-size: 13px; border-radius: 8px; }
+.btn:disabled { opacity: .45; cursor: default; }
+.riga { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.riga > .cresci { flex: 1; min-width: 140px; }
+input[type=text], input[type=search], input[type=date], input[type=url], input[type=password], select, textarea {
+  background: #0f0e1c; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; width: 100%; }
+textarea { resize: vertical; min-height: 90px; line-height: 1.5; }
+label.campo { display: block; margin: 10px 0 4px; font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+.scheda { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; margin: 10px 0; }
+.scheda h2 { margin: 0 0 8px; font-size: 16px; } .scheda h3 { margin: 12px 0 6px; font-size: 13px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+.nota-dim { color: var(--dim); font-size: 13px; }
+.vuoto { text-align: center; color: var(--dim); padding: 40px 10px; }
+
+/* ---- barra strumenti del copione */
+.strumenti { position: sticky; top: 51px; z-index: 20; background: var(--bg); padding: 6px 0 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.strumenti input[type=search] { flex: 1; min-width: 120px; }
+.strumenti select { width: auto; max-width: 46vw; }
+.toggle { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--dim); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; cursor: pointer; user-select: none; }
+.toggle.on { color: var(--txt); border-color: var(--acc2); }
+
+/* ---- il copione (pagina chiara, come la carta) */
+.copione { background: var(--carta); color: var(--inchiostro); border-radius: var(--r); padding: 16px 14px 30px; font: 15.5px/1.5 Georgia, "Iowan Old Style", "Times New Roman", serif; }
+.copione .atto { text-align: center; font: 700 22px/1.2 system-ui, sans-serif; letter-spacing: .08em; margin: 34px 0 8px; color: #2a2150; }
+.copione .atto:first-child { margin-top: 6px; }
+.copione .quadro { text-align: center; font: 700 16px/1.2 system-ui, sans-serif; letter-spacing: .1em; margin: 22px 0 2px; color: #4a3a9a; }
+.copione .inscena { text-align: center; font-style: italic; color: #5c5670; font-size: 14px; margin: 0 0 14px; cursor: pointer; }
+.copione .descr { font-style: italic; color: #3c3650; background: rgba(240,176,48,.10); border-left: 4px solid var(--acc); border-radius: 0 8px 8px 0; padding: 8px 12px; margin: 6px 4% 14px; white-space: pre-wrap; }
+.copione .did { text-align: center; font-style: italic; color: #4c475c; margin: 10px 8%; }
+.copione .bat { display: grid; grid-template-columns: var(--col) 1fr; gap: 0 10px; padding: 3px 4px; margin: 1px -4px; border-radius: 6px; }
+.copione .sig { font: 700 13px/1.75 system-ui, sans-serif; letter-spacing: .02em; color: #2a2150; overflow-wrap: anywhere; }
+.copione .sig.segue { opacity: .45; }
+.copione .txt { white-space: pre-wrap; overflow-wrap: anywhere; }
+.copione i.p { color: #5c5670; }
+.copione [data-id] { cursor: pointer; }
+.copione [data-id]:hover { background: rgba(122,91,216,.08); }
+.copione .sel { background: rgba(240,176,48,.22) !important; outline: 2px solid var(--acc); }
+.copione .mia { background: rgba(106,140,255,.13); }
+.copione .mia .sig { color: #2741b8; }
+.copione .tagliato { opacity: .5; } .copione .tagliato .txt, .copione .did.tagliato { text-decoration: line-through; text-decoration-color: #c33; }
+.copione .modificata .sig::after { content: " •"; color: var(--acc); }
+.copione .nuovo .sig::after { content: " +"; color: #2a9d6a; }
+.copione .trovato { background: #ffe58a; border-radius: 3px; }
+.copione .note { grid-column: 2; display: flex; flex-direction: column; gap: 3px; margin: 3px 0 4px; }
+.nota { font: 13px/1.35 system-ui, sans-serif; background: #ece4f9; border-left: 3px solid var(--viola); border-radius: 6px; padding: 4px 8px; color: #2b2340; }
+.nota.movimento { background: #e3f1ff; border-color: #3d82d8; } .nota.luci { background: #fff4d4; border-color: #d89a1d; }
+.nota.audio { background: #e4f7ee; border-color: #2a9d6a; } .nota.oggetti { background: #f6e8e0; border-color: #b06a3a; }
+.nota.attore { background: #f0f0f0; border-color: #777; } .nota.appunto { background: #fff0f0; border-color: var(--ko); }
+.nota small { color: #6b6480; }
+.nota.risolta { opacity: .55; }
+.copione .indice-salto { scroll-margin-top: 110px; }
+
+/* ---- foglio d'azioni (dal basso) e finestre */
+dialog { background: var(--panel); color: var(--txt); border: 1px solid var(--line); border-radius: 16px; padding: 0; max-width: min(640px, 96vw); width: 100%; box-shadow: var(--ombra); }
+dialog::backdrop { background: rgba(0,0,0,.6); }
+dialog .testa { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+dialog .testa h2 { margin: 0; font-size: 16px; flex: 1; }
+dialog .corpo { padding: 12px 14px; max-height: 70dvh; overflow: auto; }
+dialog .piede { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid var(--line); }
+dialog.foglio { margin: auto auto 0; border-radius: 16px 16px 0 0; max-width: 640px; }
+.azioni { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+.azioni button { text-align: left; }
+.anteprima-blocco { color: var(--dim); font-size: 13px; border-left: 3px solid var(--acc); padding: 4px 8px; margin-bottom: 10px; max-height: 6.5em; overflow: hidden; }
+dialog ul { padding-left: 18px; color: var(--dim); }
+
+/* ---- anteprima prima/dopo */
+.diff { display: grid; gap: 8px; }
+.diff .coppia { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+@media (max-width: 560px) { .diff .coppia { grid-template-columns: 1fr; } }
+.diff .lato { border-radius: 10px; padding: 8px 10px; font: 14px/1.45 Georgia, serif; white-space: pre-wrap; color: var(--inchiostro); }
+.diff .prima { background: #ffe9e9; } .diff .dopo { background: #e6f8ee; }
+.diff .lato b { font: 700 12px system-ui, sans-serif; display: block; color: #555; margin-bottom: 2px; }
+.diff .lato.vuoto { background: #eee; color: #888; font-style: italic; }
+.diff del { background: #ffc4c4; text-decoration-color: #c33; } .diff ins { background: #b8f0cf; text-decoration: none; }
+
+/* ---- pulsante appunto */
+.fab { position: fixed; right: 14px; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 35; background: var(--acc); color: #1a1208; border: 0; border-radius: 999px; padding: 13px 18px; font-weight: 800; box-shadow: var(--ombra); cursor: pointer; font-size: 15px; }
+.fab.mic { right: auto; left: 14px; background: #232050; color: var(--txt); border: 1px solid var(--acc2); }
+.ascolto { animation: pulsa 1.2s infinite; background: var(--ko) !important; color: #fff !important; }
+
+/* ---- elenchi */
+.lista { display: flex; flex-direction: column; gap: 6px; }
+.voce { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.voce .testa-voce { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.voce .quando { color: var(--dim); font-size: 12px; margin-left: auto; }
+.voce.attesa { border-color: var(--acc); }
+.pers-riga { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; }
+.pers-riga .sigla { font-weight: 800; letter-spacing: .03em; }
+.tag { display: inline-block; font-size: 11.5px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); }
+.tag.oro { border-color: var(--acc); color: var(--acc); } .tag.blu { border-color: var(--acc2); color: var(--acc2); }
+.tag.verde { border-color: var(--ok); color: var(--ok); } .tag.rosso { border-color: var(--ko); color: var(--ko); }
+.codice-grande { font: 800 44px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .18em; color: var(--acc); text-align: center; margin: 14px 0; }
+.giorno { margin: 16px 0 6px; font-size: 12px; color: var(--acc); text-transform: uppercase; letter-spacing: .08em; }
+
+/* ---- avvisi */
+.toast { position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #232050; border: 1px solid var(--acc2); padding: 9px 14px; border-radius: 10px; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 60; max-width: 92vw; text-align: center; }
+.toast.on { opacity: 1; } .toast.ko { border-color: var(--ko); background: #3a1620; }
+.firma-ko { background: #5a1020; color: #fff; text-align: center; font-size: 12px; padding: 4px; }
+footer.firma { text-align: center; color: var(--dim); font-size: 11.5px; padding: 18px 0 8px; }
+
+@media (min-width: 900px) { :root { --col: 140px; } .copione { padding: 28px 40px 40px; font-size: 16.5px; } }
+@media (max-width: 420px) { :root { --col: 92px; } .copione { padding: 12px 10px 24px; font-size: 15px; } .copione .sig { font-size: 12px; } }
+
+/* ---- stampa (PDF) */
+@media print {
+  header.top, nav.schede, .strumenti, .prova-bar, .fab, footer.firma, .toast { display: none !important; }
+  body, main { background: #fff; padding: 0; max-width: none; }
+  .copione { background: #fff; padding: 0; border-radius: 0; font-size: 11.5pt; }
+  .copione .bat { break-inside: avoid; }
+  .copione .atto { break-before: page; } .copione .atto:first-child { break-before: auto; }
+  .copione [data-id]:hover { background: none; }
+}

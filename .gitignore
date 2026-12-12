@@ -1,0 +1,7 @@
+# il copione dello spettacolo NON va nel repo pubblico: sta nel repo dati privato
+copione.json
+*.copione.json
+node_modules/
+worker/.wrangler/
+worker/.dev.vars
+.DS_Store

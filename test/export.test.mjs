@@ -1,0 +1,11 @@
+import { caricaCopione } from './fixture.mjs';
+import { documentoWord, testoGobbo, jsonGobbo, testoTitoliDiCoda } from '../js/export.js';
+import { normalizza } from '../js/model.js';
+import fs from 'node:fs';
+const doc = normalizza(caricaCopione(process.argv[2]));
+fs.writeFileSync((process.env.TMPDIR || '/tmp') + '/copione_attori.docx', documentoWord(doc));
+fs.writeFileSync((process.env.TMPDIR || '/tmp') + '/copione_regia.docx', documentoWord(doc, { regia: true }));
+fs.writeFileSync((process.env.TMPDIR || '/tmp') + '/gobbo.txt', testoGobbo(doc));
+fs.writeFileSync((process.env.TMPDIR || '/tmp') + '/gobbo.json', JSON.stringify(jsonGobbo(doc), null, 1));
+console.log(testoTitoliDiCoda(doc).slice(0, 300));
+console.log(testoGobbo(doc).split('\n').slice(28, 44).join('\n'));

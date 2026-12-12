@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- GPverse · AiutoRegistApp: copione sfaccettato (stile gemme GPverse Engine) con maschera di scena -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a2150"/><stop offset="1" stop-color="#0e0b1e"/></linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <g stroke="#120c26" stroke-width="2.5" stroke-linejoin="round">
+    <!-- pagina del copione -->
+    <polygon points="30,18 82,18 98,34 98,104 30,104" fill="#fff0bf"/>
+    <polygon points="82,18 98,34 82,34" fill="#f0a63a"/>
+    <polygon points="64,61 98,34 98,104" fill="#ffd36e"/>
+    <polygon points="30,104 64,61 98,104" fill="#f0a63a"/>
+  </g>
+  <!-- righe di battute -->
+  <g stroke="#7a5bd8" stroke-width="3" stroke-linecap="round">
+    <line x1="38" y1="32" x2="50" y2="32"/><line x1="54" y1="32" x2="74" y2="32"/>
+    <line x1="38" y1="42" x2="50" y2="42"/><line x1="54" y1="42" x2="84" y2="42"/>
+  </g>
+  <!-- maschera sfaccettata -->
+  <g stroke="#120c26" stroke-width="2.5" stroke-linejoin="round">
+    <polygon points="50,62 78,62 82,74 64,94 46,74" fill="#7a5bd8"/>
+    <polygon points="64,62 78,62 82,74 64,94" fill="#4a3a9a"/>
+  </g>
+  <ellipse cx="57" cy="72" rx="4" ry="3" fill="#120c26"/><ellipse cx="71" cy="72" rx="4" ry="3" fill="#120c26"/>
+  <path d="M57 82 Q64 88 71 82" fill="none" stroke="#120c26" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="40" cy="24" r="3.5" fill="#fff"/>
+  <text x="64" y="122" text-anchor="middle" font-family="system-ui,Segoe UI,Arial" font-size="13" font-weight="800" fill="#f0b030" letter-spacing="1">GPverse</text>
+</svg>

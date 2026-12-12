@@ -1,0 +1,22 @@
+# AiutoRegistApp — portinaio (Cloudflare Worker) · GPverse
+name = "aiutoregistapp"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Spazio chiave/valore per utenti, sessioni e richieste di accesso.
+# Crealo con:  npx wrangler kv namespace create KV   e incolla qui l'id che ti dà.
+[[kv_namespaces]]
+binding = "KV"
+id = "INCOLLA_QUI_ID_KV"
+
+[vars]
+GITHUB_OWNER = "galimbertip"
+GITHUB_REPO = "AiutoRegistApp-dati"   # repo PRIVATO con i copioni
+GITHUB_BRANCH = "main"
+PERCORSO = "copione.json"
+ADMIN_UTENTE = "paolo"
+ORIGINI = "https://galimbertip.github.io"
+
+# Segreti (NON vanno scritti qui):
+#   npx wrangler secret put GITHUB_TOKEN   -> token GitHub "fine-grained" con Contents: Read and write sul solo repo dati
+#   npx wrangler secret put ADMIN_CHIAVE   -> una frase segreta tua, per entrare come admin

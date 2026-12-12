@@ -1,0 +1,50 @@
+%% titolo: La prova generale
+%% autore: GPverse
+%% adattamento: Compagnia di prova
+
+= MADRE | LA MADRE | Anna
+= SPOSO | LO SPOSO | Bruno
+= SUOCERO | IL SUOCERO | Carlo
+= RAGAZZA 1 | RAGAZZA 1 | Dora
+= RAGAZZA 2 | RAGAZZA 2 | Elena
+= RAGAZZA 3 | RAGAZZA 3 | Elena
+
+# ATTO PRIMO
+
+## QUADRO PRIMO
+> Una cucina con un tavolo e due sedie. Mattina.
+@ RAGAZZA 1
+SPOSO: (entrando) Madre.
+MADRE: Che c'è?
+SPOSO: Esco.
+MADRE: Dove vai?
+SPOSO: All'orto. (Fa per uscire.)
+MADRE: Aspetta un momento.
+SPOSO: Che cosa vuoi?
+MADRE: La colazione è pronta.
+SPOSO: Mangio dopo. Dammi le chiavi.
+[La Madre cerca le chiavi nel cassetto.]
+MADRE+: Eccole. E torna presto,
+    che oggi c'è la prova generale
+    e non voglio fare tardi.
+// movimento: la Madre attraversa fino al cassetto
+SPOSO: Torno per mezzogiorno.
+
+## QUADRO SECONDO
+> Un cortile.
+SUOCERO: Avete visto il carro?
+RAGAZZA 1: È passato poco fa.
+RAGAZZA 2: Andava verso il fiume.
+RAGAZZA 3: Con due persone sopra.
+SUOCERO: Allora arriveranno presto.
+RAGAZZA 3: Prepariamo la tavola?
+SUOCERO: Sì, e accendete le lanterne.
+RAGAZZA 2: Subito.
+RAGAZZA 3: Io porto i fiori.
+RAGAZZA 1: Io il pane.
+
+# ATTO SECONDO
+
+## QUADRO PRIMO
+SPOSO: Eccomi, sono tornato.
+MADRE: Giusto in tempo.
