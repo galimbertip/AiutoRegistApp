@@ -22,6 +22,9 @@ header.top h1 small { display: block; color: var(--dim); font-size: 11.5px; font
 .chip-io { font-size: 12px; color: var(--dim); background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; white-space: nowrap; cursor: pointer; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; }
 .stato-rete { width: 9px; height: 9px; border-radius: 50%; background: var(--dim); flex: none; }
 .stato-rete.ok { background: var(--ok); } .stato-rete.ko { background: var(--ko); } .stato-rete.loc { background: var(--acc); }
+.stato-rete.coda { width: auto; height: 18px; min-width: 18px; padding: 0 6px; border-radius: 9px; background: var(--acc); color: #1a1208; font: 700 11px/18px system-ui, sans-serif; text-align: center; cursor: pointer; }
+.btn-annulla { background: none; border: 1px solid var(--line); color: var(--acc); border-radius: 8px; font-size: 18px; line-height: 1; padding: 3px 8px; cursor: pointer; flex: none; }
+.btn-annulla:hover { border-color: var(--acc); }
 
 /* ---- barra della prova */
 .prova-bar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 13px; background: linear-gradient(90deg, #2a1f10, #16142a); border-bottom: 1px solid var(--line); }
@@ -140,7 +143,7 @@ dialog ul { padding-left: 18px; color: var(--dim); }
 
 /* ---- avvisi */
 .toast { position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #232050; border: 1px solid var(--acc2); padding: 9px 14px; border-radius: 10px; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 60; max-width: 92vw; text-align: center; }
-.toast.on { opacity: 1; } .toast.ko { border-color: var(--ko); background: #3a1620; }
+.toast.on { opacity: 1; } .toast.azione { pointer-events: auto; } .toast button { margin-left: 10px; background: var(--acc); color: #1a1208; border: 0; border-radius: 6px; padding: 3px 9px; font-weight: 700; cursor: pointer; } .toast.ko { border-color: var(--ko); background: #3a1620; }
 .firma-ko { background: #5a1020; color: #fff; text-align: center; font-size: 12px; padding: 4px; }
 footer.firma { text-align: center; color: var(--dim); font-size: 11.5px; padding: 18px 0 8px; }
 
@@ -149,7 +152,7 @@ footer.firma { text-align: center; color: var(--dim); font-size: 11.5px; padding
 
 /* ---- stampa (PDF) */
 @media print {
-  header.top, nav.schede, .strumenti, .prova-bar, .fab, footer.firma, .toast { display: none !important; }
+  header.top, nav.schede, .btn-annulla, .strumenti, .prova-bar, .fab, footer.firma, .toast { display: none !important; }
   body, main { background: #fff; padding: 0; max-width: none; }
   .copione { background: #fff; padding: 0; border-radius: 0; font-size: 11.5pt; }
   .copione .bat { break-inside: avoid; }

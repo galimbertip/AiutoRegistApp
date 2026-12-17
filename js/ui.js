@@ -12,8 +12,9 @@ export function ricco(testo, cerca) {
   return h.replace(/\(([^)]*)\)/g, '<i class="p">($1)</i>');
 }
 
-export function toast(msg, ko = false, ms = 2600) {
-  const t = $('#toast'); t.textContent = msg; t.className = 'toast on' + (ko ? ' ko' : '');
+export function toast(msg, ko = false, ms = 2600, azione = null) {
+  const t = $('#toast'); t.textContent = msg; t.className = 'toast on' + (ko ? ' ko' : '') + (azione ? ' azione' : '');
+  if (azione) { const b = document.createElement('button'); b.type = 'button'; b.textContent = azione.testo; b.onclick = () => { t.className = 'toast'; azione.fn(); }; t.append(b); ms = Math.max(ms, 6000); }
   clearTimeout(toast._t); toast._t = setTimeout(() => (t.className = 'toast'), ms);
 }
 

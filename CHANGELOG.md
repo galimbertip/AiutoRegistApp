@@ -2,6 +2,16 @@
 
 Schema versioni: **V.major.minor.patch**. Le stesse note sono in `js/versione.js` e l'app le mostra all'avvio dopo un aggiornamento.
 
+
+## V.0.1.5 — 2026-12-17 — Si lavora anche senza rete, e si può annullare
+- Coda offline: senza rete le operazioni vengono applicate sul dispositivo e messe in coda (localStorage), inviate in ordine al ritorno della rete (evento `online`, sincronizzazione, avvio). Le rifiutate dal server finiscono tra le «scartate» con il motivo.
+- `idProposto` sulle operazioni: gli id nuovi (battute, note, prove, proposte, diario) sono decisi dal dispositivo, così le operazioni in coda che si riferiscono a blocchi creati offline restano valide sul server.
+- Nuova operazione `modifica.annulla` + `opAnnulla(prima, dopo)`: ripristina solo le entità toccate, controllando che nessuno le abbia cambiate nel frattempo (409 altrimenti).
+- Pulsante ↶ e Ctrl+Z, toast con azione «Annulla».
+- Promemoria backup; avviso aggiornamento Worker; guida «Aggiornare il portinaio».
+- Worker: «troppi salvataggi contemporanei» ora è 503 (si riprova) invece di 409.
+- **Richiede di aggiornare il Worker** per l'annulla della regia.
+
 ## V.0.1.4 — 2026-12-12 · Aggiornamenti che arrivano davvero
 - Il pulsante "Aggiorna ora" scarica di nuovo l'app saltando la cache del browser (prima sul telefono poteva restare la versione vecchia)
 - Service worker "prima la rete": l'app controlla sempre se ci sono file nuovi e, offline, si apre con l'ultima versione scaricata

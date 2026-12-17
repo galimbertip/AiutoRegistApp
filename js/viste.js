@@ -1,7 +1,7 @@
 // AiutoRegistApp — viste: accesso, diario e storico, produzione e locandina, esporta, accessi, impostazioni
 // (c) GPverse — Paolo Galimberti
 
-import { A, fai, esegui, vai, disegna, differenze, htmlBlocco, nuovaProva, testoConDettatura } from './app.js';
+import { A, fai, esegui, vai, disegna, differenze, htmlBlocco, nuovaProva, testoConDettatura, inviaCoda, mostraScartate, confrontaVersioni } from './app.js';
 import { VERSIONE } from './versione.js';
 import { FIRMA, decodificaFirma, firmaIntegra } from './firma.js';
 import { blocco, personaggio, dove, RUOLI, RUOLI_TROUPE, titoliDiCoda, TIPI_NOTA } from './model.js';
@@ -238,6 +238,10 @@ export function altro(v) {
     ${admin && A.store.tipo === 'remoto' ? '<div class="scheda" id="accessi"><h2>🔑 Accessi</h2><p class="nota-dim">Carico…</p></div>' : ''}
 
     ${A.store.tipo === 'locale' ? `<div class="scheda" style="border-color:var(--acc)"><h2>⚠️ Stai lavorando solo su questo dispositivo</h2><p>In modalità locale PC e telefono hanno <b>due copie separate</b> del copione. Per lavorare sullo stesso copione da qualsiasi dispositivo collega il server: <a href="https://github.com/galimbertip/AiutoRegistApp/blob/main/INSTALLA.md" target="_blank" rel="noopener">guida (15–20 minuti, solo dal browser)</a>.</p></div>` : ''}
+    ${A.store.tipo === 'remoto' && (A.store.coda().length || A.store.scartate().length) ? `<div class="scheda" style="border-color:var(--acc)"><h2>📴 Modifiche fatte senza rete</h2>
+      ${A.store.coda().length ? `<p><b>${A.store.coda().length}</b> in attesa di invio (restano salvate su questo dispositivo anche se chiudi l'app):</p><ul>${A.store.coda().map((v) => `<li>${esc(v.desc)} <small class="nota-dim">${quando(v.ts)}</small></li>`).join('')}</ul><button class="btn oro" id="inviaOra">📶 Invia ora</button>` : ''}
+      ${A.store.scartate().length ? `<p>⚠️ ${A.store.scartate().length} non accettate dal server. <a href="#" id="vediScartate">Vedi quali</a></p>` : ''}</div>` : ''}
+    ${A.store.tipo === 'remoto' && admin && A.versioneServer && confrontaVersioni(A.versioneServer, VERSIONE) < 0 ? `<div class="scheda" style="border-color:var(--acc2)"><h2>🛠 Il portinaio è da aggiornare</h2><p>Il server (Cloudflare Worker) è alla <b>${esc(A.versioneServer)}</b>, l'app alla ${VERSIONE}. Finché non lo aggiorni, «↶ Annulla» per la regia resta spento. Come fare: <a href="https://github.com/galimbertip/AiutoRegistApp/blob/main/INSTALLA.md#aggiornare-il-portinaio" target="_blank" rel="noopener">guida, 2 minuti</a>.</p></div>` : ''}
     <div class="scheda"><h2>🔌 Dove sono i dati</h2>
       <p class="nota-dim">${A.store.tipo === 'remoto' ? 'Server: <b>' + esc(A.store.url) + '</b> (copione nel repo GitHub privato, ogni salvataggio è una versione).' : 'Modalità locale: il copione è salvato solo in questo browser. Fai backup ogni tanto.'}</p>
       <label class="campo">Indirizzo del server (Cloudflare Worker)</label><input type="url" id="srv" value="${esc(LS.get('server', ''))}" placeholder="https://aiutoregistapp.tuonome.workers.dev">
@@ -249,6 +253,8 @@ export function altro(v) {
       <p class="nota-dim">${esc(FIRMA.testo)}<br>Firma codificata: ${firmaIntegra() ? '✔ integra' : '✖ alterata'} — «${esc(decodificaFirma())}»</p></div>
     <footer class="firma">GPverse · ${VERSIONE}</footer>`;
 
+  $('#inviaOra') && ($('#inviaOra').onclick = async () => { await inviaCoda(); vai('altro'); });
+  $('#vediScartate') && ($('#vediScartate').onclick = async (e) => { e.preventDefault(); await mostraScartate(); vai('altro'); });
   $('#esci') && ($('#esci').onclick = async () => { if (await conferma('Esci', '<p>Per rientrare servirà un nuovo codice approvato dall\'admin.</p>', 'Esci', 'rosso')) { await A.store.esci(); location.reload(); } });
   $('#nomeLoc') && ($('#nomeLoc').onclick = async () => { const n = await chiediTesto('Il tuo nome (firma le modifiche)', LS.get('nomeLocale', 'Io')); if (n) { LS.set('nomeLocale', n); location.reload(); } });
   $('#mieiP').onclick = () => vai('ruoli');
@@ -331,6 +337,12 @@ export async function importa() {
   if (ok) { await esegui([{ op: 'copione.importa', copione: nuovo }]); vai('copione'); }
 }
 
+export function scaricaBackup() {
+  const doc = A.doc, base = nomeFile(doc.produzione?.titolo || doc.titolo);
+  scarica(base + ' - backup ' + new Date().toISOString().slice(0, 10) + '.json', backup(doc), 'application/json');
+  LS.set('ultimoBackup', new Date().toISOString()); LS.del('backupRimandato');
+}
+
 function esporta(x) {
   const doc = A.doc, base = nomeFile(doc.produzione?.titolo || doc.titolo);
   const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -341,7 +353,7 @@ function esporta(x) {
   if (x === 'gobboJ') scarica(base + ' - Gobbo.json', JSON.stringify(jsonGobbo(doc), null, 1), 'application/json');
   if (x === 'gpc') scarica(base + '.gpc', gpc(doc), 'text/plain;charset=utf-8');
   if (x === 'coda') scarica(base + ' - titoli di coda.txt', testoTitoliDiCoda(doc), 'text/plain;charset=utf-8');
-  if (x === 'backup') scarica(base + ' - backup ' + new Date().toISOString().slice(0, 10) + '.json', backup(doc), 'application/json');
+  if (x === 'backup') scaricaBackup();
 }
 
 // PDF: si stampa il copione con il filtro scelto (dal dialogo di stampa: "Salva come PDF")

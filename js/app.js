@@ -5,14 +5,14 @@
 
 import { VERSIONE, STORIA } from './versione.js';
 import { FIRMA, firmaIntegra } from './firma.js';
-import { applica, inScena, statistiche, mappaPosizioni, dove, blocco, indice, personaggio, TIPI_NOTA, RUOLI, puo, OPS_PROPONIBILI } from './model.js';
+import { applica, opAnnulla, conIdProposti, inScena, statistiche, mappaPosizioni, dove, blocco, indice, personaggio, TIPI_NOTA, RUOLI, puo, OPS_PROPONIBILI } from './model.js';
 import { creaStore, LS, ErroreRete } from './store.js';
 import { $, $$, esc, ricco, toast, quando, dataIt, finestra, conferma, chiediTesto, diffParole, dettaturaDisponibile, detta } from './ui.js';
 import * as viste from './viste.js';
 
 // ---------------------------------------------------------------- stato
 export const A = {
-  store: null, doc: null, vista: 'copione', sel: null,
+  store: null, doc: null, vista: 'copione', sel: null, annulla: [], versioneServer: null,
   filtri: { cerca: '', tagli: LS.get('f.tagli', true), note: LS.get('f.note', true), solo: LS.get('f.solo', '') },
   get io() { return A.store?.io || null; },
   get ruolo() { return A.io?.ruolo || 'lettore'; },
@@ -41,11 +41,15 @@ export async function fai(ops, { anteprima = true, titolo = 'Il copione diventa 
   return esegui(invio);
 }
 
-export async function esegui(ops) {
+export async function esegui(ops, { annullabile = true } = {}) {
+  ops = conIdProposti([].concat(ops));
+  const prima = A.doc;
   try {
     statoRete('...');
     const r = await A.store.esegui(ops);
-    A.doc = r.doc; statoRete('ok'); disegna();
+    A.doc = r.doc; statoRete(r.inCoda ? 'ko' : 'ok'); disegna();
+    if (r.inCoda) toast(`📴 Senza rete: modifica tenuta qui, la invio appena torna la connessione (${r.inCoda} in attesa)`, false, 4500);
+    else if (annullabile && prima) ricordaAnnulla(prima, ops, r);
     return r;
   } catch (e) {
     statoRete(e instanceof ErroreRete && e.codice === 0 ? 'ko' : 'ok');
@@ -54,6 +58,80 @@ export async function esegui(ops) {
     return null;
   }
 }
+
+// ---------------------------------------------------------------- annulla l'ultima modifica
+// Regia e admin: si rimettono com'erano le parti toccate (se nessuno le ha cambiate nel frattempo).
+// Gli altri ruoli: si può annullare la propria nota o ritirare la propria proposta.
+const OP_NON_ANNULLABILI = ['copione.importa', 'modifica.annulla'];
+function serverAggiornato() { return A.store.tipo === 'locale' || confrontaVersioni(A.versioneServer, 'V.0.1.5') >= 0; }
+export function confrontaVersioni(a, b) {
+  const n = (v) => String(v || '0').replace(/^V\./, '').split('.').map((x) => +x || 0);
+  const x = n(a), y = n(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0;
+}
+function ricordaAnnulla(prima, ops, r) {
+  if (ops.some((o) => OP_NON_ANNULLABILI.includes(o.op))) return;
+  const desc = r.voci?.[0]?.desc + (r.voci?.length > 1 ? ` (+${r.voci.length - 1})` : '');
+  let inv = null;
+  if (A.regia && r.ctx && serverAggiornato()) {
+    try {
+      const dopo = applica(prima, JSON.parse(JSON.stringify(ops)), r.ctx).doc;
+      inv = opAnnulla(prima, dopo, desc);
+      if (inv && JSON.stringify(inv).length > 400_000) inv = null; // troppo grande: c'è il diario per tornare indietro
+    } catch { inv = null; }
+    inv &&= [inv];
+  } else if (ops.length === 1) {
+    const o = ops[0], id = r.ids?.[0];
+    if (o.op === 'nota.aggiungi' && id) inv = [{ op: 'nota.elimina', id }];
+    if (o.op === 'proposta.nuova' && id) inv = [{ op: 'proposta.ritira', id }];
+    const n = prima.note.find((x) => x.id === o.id);
+    if (o.op === 'nota.modifica' && n) inv = [{ op: 'nota.modifica', id: n.id, testo: n.testo, risolta: !!n.risolta }];
+    if (o.op === 'nota.elimina' && n) inv = [{ op: 'nota.aggiungi', blocco: n.blocco, tipo: n.tipo, testo: n.testo }];
+  }
+  if (!inv) return;
+  A.annulla.push({ desc, ops: inv }); if (A.annulla.length > 15) A.annulla.shift();
+  aggiornaAnnulla();
+  toast('✓ ' + desc, false, 6000, { testo: '↶ Annulla', fn: annullaUltima });
+}
+function aggiornaAnnulla() { const b = $('#annulla'); if (b) b.hidden = !A.annulla.length; }
+export async function annullaUltima() {
+  const u = A.annulla.at(-1); if (!u) return toast('Niente da annullare');
+  let dopo;
+  try { dopo = applica(A.doc, JSON.parse(JSON.stringify(u.ops)), { utente: A.io?.nome, ruolo: A.ruolo }).doc; }
+  catch (e) { A.annulla.pop(); aggiornaAnnulla(); return toast(e.message, true, 5000); }
+  const ok = await finestra({
+    titolo: '↶ Annulla: ' + u.desc, larga: true,
+    html: `<p class="nota-dim">Il copione torna com'era prima di questa modifica. Resta comunque scritto nel registro.</p>${htmlDiff(A.doc, dopo)}`,
+    pulsanti: [{ testo: 'Lascia così', valore: false }, { testo: '↶ Annulla la modifica', valore: true, classe: 'verde' }],
+  });
+  if (!ok) return;
+  A.annulla.pop(); aggiornaAnnulla();
+  const r = await esegui(u.ops, { annullabile: false });
+  if (r) toast('↶ Annullato');
+}
+
+// ---------------------------------------------------------------- modifiche in attesa (senza rete)
+async function inviaCoda({ silenzioso = false } = {}) {
+  if (!A.store?.coda().length) return statoRete(A.store?.tipo === 'remoto' ? 'ok' : '');
+  const { inviate, scartate } = await A.store.svuotaCoda();
+  if (inviate || scartate.length) { A.doc = A.store.doc; disegna(); }
+  statoRete(A.store.coda().length ? 'ko' : 'ok');
+  if (inviate && !silenzioso) toast(`📶 Rete tornata: ${inviate} modific${inviate === 1 ? 'a inviata' : 'he inviate'} al server ✓`);
+  if (scartate.length) mostraScartate();
+}
+const motivoChiaro = (m) => (/non trovat/i.test(m || '') ? 'la parte a cui si riferiva non c\'è più: qualcuno l\'ha eliminata o spostata nel frattempo'
+  : /ruolo/i.test(m || '') ? 'il tuo ruolo non permette questa modifica' : m || 'motivo sconosciuto');
+export async function mostraScartate() {
+  const sc = A.store.scartate(); if (!sc.length) return;
+  const testo = sc.map((v) => `${quando(v.ts)} — ${v.desc}\n  motivo: ${motivoChiaro(v.errore)}`).join('\n');
+  const r = await finestra({
+    titolo: '⚠️ Modifiche non salvate',
+    html: `<p>Queste modifiche le avevi fatte senza rete, ma quando le ho inviate il server non le ha accettate (di solito perché nel frattempo qualcuno aveva cambiato la stessa parte). Rifalle a mano se servono ancora:</p>
+      <ul>${sc.map((v) => `<li><b>${esc(v.desc)}</b> <small class="nota-dim">${quando(v.ts)}</small><br><small>${esc(motivoChiaro(v.errore))}</small></li>`).join('')}</ul>`,
+    pulsanti: [{ testo: 'Copia l\'elenco', valore: async () => { await navigator.clipboard?.writeText(testo); toast('Copiato'); return undefined; } }, { testo: 'Ho visto, togli l\'avviso', valore: 'ok', classe: 'verde' }, { testo: 'Dopo', valore: null }],
+  });
+  if (r === 'ok') A.store.dimenticaScartate();
+}
+export { inviaCoda };
 
 export function differenze(prima, dopo) {
   const P = new Map(prima.blocchi.map((b) => [b.id, b])), D = new Map(dopo.blocchi.map((b) => [b.id, b]));
@@ -119,9 +197,10 @@ async function mostraAnteprima(ops, titolo, si) {
 
 // ---------------------------------------------------------------- testata, barra prova, schede
 function statoRete(s) {
-  const el = $('#rete');
-  el.className = 'stato-rete ' + (A.store?.tipo === 'locale' ? 'loc' : s === 'ok' ? 'ok' : s === 'ko' ? 'ko' : '');
-  el.title = A.store?.tipo === 'locale' ? 'Modalità locale (solo questo dispositivo)' : s === 'ko' ? 'Server non raggiungibile' : 'Collegato al server';
+  const el = $('#rete'); const n = A.store?.coda?.().length || 0;
+  el.className = 'stato-rete ' + (A.store?.tipo === 'locale' ? 'loc' : n ? 'coda' : s === 'ok' ? 'ok' : s === 'ko' ? 'ko' : '');
+  el.textContent = n ? '⏳' + n : '';
+  el.title = A.store?.tipo === 'locale' ? 'Modalità locale (solo questo dispositivo)' : n ? `${n} modifiche in attesa di invio (tocca per inviare ora)` : s === 'ko' ? 'Server non raggiungibile' : 'Collegato al server';
 }
 
 function disegnaTestata() {
@@ -574,6 +653,7 @@ async function controllaAggiornamento() {
 let timerSync = null;
 async function sincronizza() {
   if (document.hidden || !A.doc || A.store.tipo !== 'remoto' || $('dialog[open]')) return;
+  if (A.store.coda().length) return inviaCoda().catch(() => {});
   try {
     if (await A.store.cambiato()) {
       const prima = A.doc; A.doc = await A.store.carica(); statoRete('ok');
@@ -600,15 +680,21 @@ export async function avvio() {
   if (A.store.tipo === 'remoto' && !A.store.io) { A.doc = null; return viste.accesso($('#vista')); }
   try {
     if (A.store.tipo === 'remoto') { A.doc = A.store.cache(); if (A.doc) disegna(); }
+    if (A.store.tipo === 'remoto' && A.store.coda().length) await inviaCoda({ silenzioso: false }).catch(() => {});
     A.doc = await A.store.carica(); statoRete('ok');
-    if (A.store.tipo === 'remoto') A.store.aggiornaIo().then(disegnaTestata).catch(() => {});
+    if (A.store.tipo === 'remoto') {
+      A.store.aggiornaIo().then(disegnaTestata).catch(() => {});
+      A.store.info().then((i) => { A.versioneServer = i.versione; }).catch(() => {});
+      if (A.store.scartate().length) setTimeout(mostraScartate, 1500);
+    }
   } catch (e) {
     statoRete('ko');
     if (e.codice === 401) return viste.accesso($('#vista'));
     if (!A.doc) { $('#vista').innerHTML = `<div class="scheda vuoto"><h2>Server non raggiungibile</h2><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">Riprova</button> <button class="btn" data-azione="locale">Usa la modalità locale</button></div>`; return; }
-    toast('Offline: stai vedendo l\'ultima copia salvata', true, 4000);
+    toast(A.store.coda?.().length ? `Offline: ${A.store.coda().length} modifiche in attesa, le invio quando torna la rete` : 'Offline: stai vedendo l\'ultima copia salvata (puoi lavorare lo stesso)', true, 4500);
   }
-  disegna(); pianificaSync();
+  disegna(); pianificaSync(); statoRete(A.store.coda?.().length ? 'ko' : 'ok');
+  setTimeout(promemoriaBackup, 2500);
   // server ancora vuoto ma su questo dispositivo c'è un copione locale: proponi di caricarlo
   const loc = LS.get('copioneLocale');
   if (A.store.tipo === 'remoto' && A.ruolo === 'admin' && !A.doc.blocchi.length && loc?.blocchi?.length) {
@@ -618,6 +704,27 @@ export async function avvio() {
       if (r) toast('Copione caricato sul server ✓');
     }
   }
+}
+
+// promemoria backup: in modalità locale ogni 7 giorni (il copione è solo in questo browser);
+// col server, per l'admin, una copia fuori dal server una volta al mese
+async function promemoriaBackup() {
+  if (!A.doc?.blocchi.length || $('dialog[open]')) return;
+  const locale = A.store.tipo === 'locale';
+  if (!locale && A.ruolo !== 'admin') return;
+  const giorni = locale ? 7 : 30, adesso = Date.now();
+  const data = (k) => { const v = LS.get(k); const t = v ? Date.parse(v) : NaN; return Number.isFinite(t) ? t : 0; };
+  const ultimo = data('ultimoBackup'), rimandato = data('backupRimandato');
+  if (adesso - rimandato < 86400e3) return;
+  if (!ultimo) { if (!data('primoAvvioBackup')) return LS.set('primoAvvioBackup', new Date().toISOString()); if (adesso - data('primoAvvioBackup') < giorni * 86400e3) return; }
+  else if (adesso - ultimo < giorni * 86400e3) return;
+  const da = ultimo ? `L'ultimo backup è di ${Math.floor((adesso - ultimo) / 86400e3)} giorni fa.` : 'Non hai ancora mai scaricato un backup.';
+  const r = await finestra({
+    titolo: '💾 È ora di un backup',
+    html: `<p>${da}</p><p>${locale ? 'In modalità locale il copione esiste <b>solo in questo browser</b>: se si cancellano i dati del browser, lo perdi.' : 'Il copione è al sicuro sul server, ma una copia sul tuo computer non fa mai male.'}</p><p class="nota-dim">Il backup è un file .json con tutto: copione, note, prove, diario. Si reimporta da Altro → Importa.</p>`,
+    pulsanti: [{ testo: 'Domani', valore: 'dopo' }, { testo: '💾 Scarica il backup', valore: 'si', classe: 'verde' }],
+  });
+  if (r === 'si') viste.scaricaBackup(); else LS.set('backupRimandato', new Date().toISOString());
 }
 
 // eventi globali
@@ -632,8 +739,15 @@ $('#schede').onclick = (e) => { const b = e.target.closest('[data-vista]'); if (
 $('#versione').onclick = () => novita(true);
 $('#io').onclick = () => (A.store?.tipo === 'remoto' && !A.io ? viste.accesso($('#vista')) : vai('altro'));
 $('#fab').onclick = () => appunto(null);
+$('#annulla').onclick = () => annullaUltima();
+$('#rete').onclick = () => { if (A.store?.coda().length) inviaCoda(); };
+window.addEventListener('online', () => setTimeout(() => inviaCoda(), 1500));
+window.addEventListener('offline', () => statoRete('ko'));
 $('#fabMic').onclick = () => appunto(null, { subitoMic: true });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sincronizza(); });
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !e.target.closest('input,textarea,[contenteditable]') && !$('dialog[open]')) { e.preventDefault(); annullaUltima(); }
+});
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { A.sel = null; $$('#copione .sel').forEach((x) => x.classList.remove('sel')); } });
 
 if (!firmaIntegra()) $('#firmaKo').hidden = false;

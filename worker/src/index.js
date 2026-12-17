@@ -214,7 +214,7 @@ const ROTTE = {
       const nuovo = await scriviCopione(env, ris.doc, sha, msg, io.utente);
       if (nuovo) return { shaPrima: sha, sha: nuovo, ctx, voci: ris.voci, ids: ris.ops.map((o) => o._id || null) };
     }
-    throw new Http(409, 'Troppi salvataggi contemporanei, riprova');
+    throw new Http(503, 'Troppi salvataggi contemporanei, riprova');
   },
   // immagini (locandina, foto del palco): nel repo dati, cartella assets/
   'POST /api/asset': async (req, env, c) => {

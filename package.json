@@ -1,12 +1,12 @@
 {
   "name": "aiutoregistapp",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "description": "AiutoRegistApp — copione di regia per il teatro · GPverse, Paolo Galimberti",
   "author": "GPverse — Paolo Galimberti",
   "type": "module",
   "scripts": {
-    "test": "node test/model.test.mjs && node test/formato.test.mjs && node test/export.test.mjs && node test/docx.test.mjs && node test/worker.test.mjs",
+    "test": "node test/model.test.mjs && node test/formato.test.mjs && node test/export.test.mjs && node test/docx.test.mjs && node test/worker.test.mjs && node test/annulla.test.mjs",
     "server-finto": "node test/server-finto.mjs",
     "build-worker": "npx esbuild worker/src/index.js --bundle --format=esm --platform=neutral --outfile=worker/dist/aiutoregistapp-worker.js",
     "pubblica-worker": "cd worker && npx wrangler deploy"

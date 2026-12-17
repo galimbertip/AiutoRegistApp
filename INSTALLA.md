@@ -167,6 +167,17 @@ Apri nel browser il tuo indirizzo SERVER con `/api/info` alla fine, per esempio:
 
 ---
 
+## Aggiornare il portinaio
+
+Ogni tanto una versione nuova dell'app cambia anche il server (lo dicono le novità, e in **⚙ Altro** compare il riquadro «🛠 Il portinaio è da aggiornare»). Le impostazioni, i segreti e il KV **restano**: si cambia solo il programma.
+
+1. Apri **https://github.com/galimbertip/AiutoRegistApp/blob/main/worker/dist/aiutoregistapp-worker.js** e clicca **Copy raw file** (due quadratini in alto a destra).
+2. Su Cloudflare: **Workers & Pages** → `aiutoregistapp` → **Edit code**.
+3. Nell'editor: **Ctrl+A**, **Canc**, **Ctrl+V**, poi **Deploy**.
+4. Controllo: apri `https://aiutoregistapp.galimberti-p.workers.dev/api/info` e guarda che `versione` sia quella nuova.
+
+---
+
 ## Se qualcosa non va
 
 | Cosa succede | Cosa fare |

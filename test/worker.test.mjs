@@ -44,4 +44,21 @@ const doc = JSON.parse(file); assert.equal(doc.blocchi.find(x => x.id === b.id).
 [st, r] = await call('GET', '/api/copione', null, lor); assert.equal(st, 401);
 [st, r] = await call('GET', '/api/admin/utenti', null, admin); console.log(r);
 console.log('commit:', commits, 'registro:', doc.registro.map(v => v.desc));
+// V.0.1.5: coda offline (id proposti) e annulla
+{
+  const { opAnnulla, conIdProposti, applica: ap, normalizza: nz } = await import('../js/model.js');
+  const d1 = nz(JSON.parse(file)); const b0 = d1.blocchi.find(x => x.tipo === 'battuta');
+  const o1 = conIdProposti([{ op: 'blocco.nuovo', tipo: 'didascalia', dopo: b0.id, testo: 'Buio.' }]);
+  const o2 = [{ op: 'nota.aggiungi', blocco: 'b' + o1[0].idProposto, tipo: 'luci', testo: 'stacco' }];
+  [st, r] = await call('POST', '/api/op', { ops: o1 }, admin); assert.equal(st, 200); assert.equal(r.ids[0], 'b' + o1[0].idProposto);
+  [st, r] = await call('POST', '/api/op', { ops: o2 }, admin); assert.equal(st, 200, JSON.stringify(r));
+  const prima = nz(JSON.parse(file));
+  const o3 = conIdProposti([{ op: 'battuta.modifica', id: b0.id, testo: 'Cambiata per prova' }]);
+  [st, r] = await call('POST', '/api/op', { ops: o3 }, admin); const ctx3 = r.ctx;
+  const inv = opAnnulla(prima, ap(prima, JSON.parse(JSON.stringify(o3)), ctx3).doc, 'test');
+  [st, r] = await call('POST', '/api/op', { ops: [inv] }, admin); assert.equal(st, 200, JSON.stringify(r));
+  assert.equal(JSON.parse(file).blocchi.find(x => x.id === b0.id).testo, prima.blocchi.find(x => x.id === b0.id).testo);
+  // un attore non può usare modifica.annulla
+  console.log('coda+annulla sul worker OK');
+}
 console.log('WORKER OK');

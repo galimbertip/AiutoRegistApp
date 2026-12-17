@@ -67,7 +67,24 @@ export function normalizza(doc) {
   return doc;
 }
 
-function nuovoId(doc, pref) { doc.seq = (doc.seq || 0) + 1; return pref + doc.seq.toString(36).padStart(4, '0'); }
+// id nuovi: di norma progressivi; se l'operazione porta un idProposto (dato dal dispositivo, es. modifiche fatte offline)
+// si usa quello, così le modifiche successive in coda trovano gli stessi id anche sul server
+function nuovoId(doc, pref, o) {
+  if (o && o.idProposto && _usati && !_usati.has(o) && /^q[a-z0-9]{6,16}$/.test(o.idProposto)) {
+    const id = pref + o.idProposto;
+    if (!idEsiste(doc, id)) { _usati.add(o); return id; }
+  }
+  doc.seq = (doc.seq || 0) + 1; return pref + doc.seq.toString(36).padStart(4, '0');
+}
+let _usati = null; // operazioni che hanno già usato il loro idProposto in questa applica()
+const COLLEZIONI = ['blocchi', 'personaggi', 'note', 'proposte', 'prove', 'diario'];
+function idEsiste(doc, id) { return COLLEZIONI.some((c) => doc[c].some((x) => x.id === id)); }
+export function idProposto() { return 'q' + Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 7); }
+// assegna un idProposto a ogni operazione (anche a quelle dentro una proposta)
+export function conIdProposti(ops) {
+  for (const o of [].concat(ops)) { if (!o.idProposto) o.idProposto = idProposto(); if (Array.isArray(o.ops)) conIdProposti(o.ops); }
+  return ops;
+}
 const slug = (s) => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '') || 'p';
 
 export const indice = (doc, id) => doc.blocchi.findIndex((b) => b.id === id);
@@ -147,7 +164,7 @@ const OPS = {
   'blocco.nuovo'(doc, o) {
     const tipi = ['battuta', 'didascalia', 'descrizione', 'quadro', 'atto'];
     if (!tipi.includes(o.tipo)) throw new ErroreOp('Tipo di blocco non valido');
-    const b = { id: nuovoId(doc, 'b'), tipo: o.tipo };
+    const b = { id: nuovoId(doc, 'b', o), tipo: o.tipo };
     if (o.tipo === 'battuta') { servePers(doc, o.pers); b.pers = o.pers; b.testo = String(o.testo || ''); }
     else if (o.tipo === 'didascalia' || o.tipo === 'descrizione') b.testo = String(o.testo || '');
     else { b.titolo = String(o.titolo || (o.tipo === 'atto' ? 'NUOVO ATTO' : 'NUOVO QUADRO')); if (o.tipo === 'quadro') b.presenti = []; }
@@ -181,7 +198,7 @@ const OPS = {
     if (!a || !c) throw new ErroreOp('Il punto di divisione deve stare dentro la battuta');
     const pers2 = o.pers2 || b.pers; servePers(doc, pers2);
     b.testo = a;
-    const nb = { id: nuovoId(doc, 'b'), tipo: 'battuta', pers: pers2, testo: c, nuovo: true };
+    const nb = { id: nuovoId(doc, 'b', o), tipo: 'battuta', pers: pers2, testo: c, nuovo: true };
     doc.blocchi.splice(indice(doc, b.id) + 1, 0, nb); o._id = nb.id;
     return `Divisa battuta di ${sigla(doc, b.pers)}: seconda parte a ${sigla(doc, pers2)} («${corto(c)}»)`;
   },
@@ -280,7 +297,7 @@ const OPS = {
     if (!TIPI_NOTA[o.tipo]) throw new ErroreOp('Tipo di nota non valido');
     serveBlocco(doc, o.blocco);
     const testo = String(o.testo || '').trim(); if (!testo) throw new ErroreOp('La nota è vuota');
-    const n = { id: nuovoId(doc, 'n'), blocco: o.blocco, tipo: o.tipo, testo, chi: ctx.utente, ts: ctx.ora, prova: doc.provaCorrente };
+    const n = { id: nuovoId(doc, 'n', o), blocco: o.blocco, tipo: o.tipo, testo, chi: ctx.utente, ts: ctx.ora, prova: doc.provaCorrente };
     if (o.pianta) n.pianta = o.pianta;
     doc.note.push(n); o._id = n.id;
     return `Nota ${TIPI_NOTA[o.tipo].nome.toLowerCase()} su «${corto(blocco(doc, o.blocco).testo || blocco(doc, o.blocco).titolo, 30)}»: ${corto(testo, 60)}`;
@@ -300,7 +317,7 @@ const OPS = {
 
   // --- prove
   'prova.nuova'(doc, o, ctx) {
-    const p = { id: nuovoId(doc, 'p'), data: String(o.data || ctx.ora.slice(0, 10)), titolo: String(o.titolo || 'Prova'), note: String(o.note || ''), aperta: true };
+    const p = { id: nuovoId(doc, 'p', o), data: String(o.data || ctx.ora.slice(0, 10)), titolo: String(o.titolo || 'Prova'), note: String(o.note || ''), aperta: true };
     for (const x of doc.prove) x.aperta = false;
     doc.prove.push(p); doc.provaCorrente = p.id; o._id = p.id;
     return `Iniziata prova «${p.titolo}» del ${p.data.split('-').reverse().join('/')}`;
@@ -330,7 +347,7 @@ const OPS = {
     if (o.blocco) serveBlocco(doc, o.blocco);
     // verifica che le modifiche siano applicabili adesso (senza salvarle)
     if (ops.length) applica(doc, ops, { ...ctx, ruolo: 'admin' });
-    const pr = { id: nuovoId(doc, 'x'), chi: ctx.utente, da: String(o.da || '').slice(0, 60), ts: ctx.ora, prova: doc.provaCorrente, blocco: o.blocco || null, testo, ops, stato: 'attesa' };
+    const pr = { id: nuovoId(doc, 'x', o), chi: ctx.utente, da: String(o.da || '').slice(0, 60), ts: ctx.ora, prova: doc.provaCorrente, blocco: o.blocco || null, testo, ops, stato: 'attesa' };
     doc.proposte.push(pr); o._id = pr.id;
     const chi = pr.da ? `${pr.da} (appuntato da ${ctx.utente})` : ctx.utente;
     return ops.length ? `Proposta di ${chi}: ${testo || ops.length + ' modifiche'}` : `Appunto di ${chi}: ${corto(testo, 70)}`;
@@ -366,11 +383,11 @@ const OPS = {
   // --- diario: memoria della produzione
   'diario.nota'(doc, o, ctx) {
     const testo = String(o.testo || '').trim(); if (!testo) throw new ErroreOp('Nota di diario vuota');
-    const d = { id: nuovoId(doc, 'd'), tipo: 'nota', ts: ctx.ora, chi: ctx.utente, prova: doc.provaCorrente, titolo: String(o.titolo || ''), testo };
+    const d = { id: nuovoId(doc, 'd', o), tipo: 'nota', ts: ctx.ora, chi: ctx.utente, prova: doc.provaCorrente, titolo: String(o.titolo || ''), testo };
     doc.diario.push(d); o._id = d.id; return `Diario: ${corto(d.titolo || testo, 70)}`;
   },
   'diario.versione'(doc, o, ctx) {
-    const d = { id: nuovoId(doc, 'd'), tipo: 'versione', ts: ctx.ora, chi: ctx.utente, prova: doc.provaCorrente, titolo: String(o.titolo || 'Versione'), testo: String(o.testo || ''), rif: o.rif || null };
+    const d = { id: nuovoId(doc, 'd', o), tipo: 'versione', ts: ctx.ora, chi: ctx.utente, prova: doc.provaCorrente, titolo: String(o.titolo || 'Versione'), testo: String(o.testo || ''), rif: o.rif || null };
     doc.diario.push(d); o._id = d.id; return `Segnata versione «${d.titolo}»`;
   },
   'diario.elimina'(doc, o) {
@@ -419,6 +436,35 @@ const OPS = {
     return o.immagine !== undefined ? 'Caricata la grafica della locandina' : 'Modificata l\'impaginazione della locandina';
   },
 
+  // --- annulla una modifica: rimette com'erano le parti toccate, solo se nessuno le ha cambiate nel frattempo
+  'modifica.annulla'(doc, o) {
+    const conflitto = () => new ErroreOp('Non posso annullare: nel frattempo qualcuno ha modificato la stessa parte del copione', 409);
+    const P = o.prima || {}, D = o.dopo || {};
+    for (const c of COLLEZIONI) for (const id of Object.keys(D[c] || {})) {
+      if (canonico(doc[c].find((x) => x.id === id) || null) !== canonico(D[c][id])) throw conflitto();
+    }
+    if (o.ordineDopo && impronta(doc.blocchi.map((b) => b.id)) !== o.ordineDopo) throw conflitto();
+    if (o.ordinePersDopo && impronta(doc.personaggi.map((p) => p.id)) !== o.ordinePersDopo) throw conflitto();
+    for (const k of Object.keys(D.campi || {})) if (canonico(doc[k] ?? null) !== canonico(D.campi[k])) throw conflitto();
+    // note che restano su blocchi che spariscono: le sposto sul blocco precedente che resta
+    const ordineOra = doc.blocchi.map((b) => b.id);
+    for (const c of COLLEZIONI) for (const id of Object.keys(D[c] || {})) {
+      const vecchio = P[c]?.[id] ?? null, i = doc[c].findIndex((x) => x.id === id);
+      if (!vecchio) { if (i >= 0) doc[c].splice(i, 1); }
+      else if (i >= 0) doc[c][i] = clona(vecchio);
+      else doc[c].push(clona(vecchio));
+    }
+    if (Array.isArray(o.ordinePrima)) { const m = new Map(doc.blocchi.map((b) => [b.id, b])); doc.blocchi = o.ordinePrima.map((id) => m.get(id)).filter(Boolean).concat(doc.blocchi.filter((b) => !o.ordinePrima.includes(b.id))); }
+    if (Array.isArray(o.ordinePersPrima)) { const m = new Map(doc.personaggi.map((p) => [p.id, p])); doc.personaggi = o.ordinePersPrima.map((id) => m.get(id)).filter(Boolean).concat(doc.personaggi.filter((p) => !o.ordinePersPrima.includes(p.id))); }
+    for (const k of Object.keys(P.campi || {})) doc[k] = clona(P.campi[k]);
+    const restano = new Set(doc.blocchi.map((b) => b.id));
+    for (const n of doc.note) if (!restano.has(n.blocco)) {
+      const j = ordineOra.indexOf(n.blocco); let k = j - 1; while (k >= 0 && !restano.has(ordineOra[k])) k--;
+      n.blocco = k >= 0 ? ordineOra[k] : doc.blocchi[0]?.id || n.blocco;
+    }
+    return 'Annullato: ' + corto(o.desc || 'ultima modifica', 80);
+  },
+
   // --- sostituzione completa (import di un copione)
   'copione.importa'(doc, o) {
     const nuovo = normalizza(clona(o.copione));
@@ -430,11 +476,42 @@ const OPS = {
 };
 
 export const OPERAZIONI = Object.keys(OPS);
+
+// JSON con le chiavi in ordine: per confrontare due oggetti senza badare all'ordine dei campi
+export function canonico(v) {
+  if (v === undefined) return 'null';
+  if (v === null || typeof v !== 'object') return JSON.stringify(v);
+  if (Array.isArray(v)) return '[' + v.map(canonico).join(',') + ']';
+  return '{' + Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => JSON.stringify(k) + ':' + canonico(v[k])).join(',') + '}';
+}
+function impronta(ids) { let h = 2166136261; for (const ch of ids.join('|')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + ':' + ids.length; }
+const CAMPI = ['titolo', 'autore', 'adattamento', 'provaCorrente', 'produzione'];
+// costruisce l'operazione che riporta "dopo" a "prima" (null se non c'è niente da annullare)
+export function opAnnulla(prima, dopo, desc) {
+  const o = { op: 'modifica.annulla', desc, prima: {}, dopo: {} }; let n = 0;
+  for (const c of COLLEZIONI) {
+    const P = new Map(prima[c].map((x) => [x.id, x])), D = new Map(dopo[c].map((x) => [x.id, x]));
+    for (const id of new Set([...P.keys(), ...D.keys()])) {
+      const a = P.get(id) || null, b = D.get(id) || null;
+      if (canonico(a) !== canonico(b)) { (o.prima[c] ||= {})[id] = a; (o.dopo[c] ||= {})[id] = b; n++; }
+    }
+  }
+  for (const k of CAMPI) if (canonico(prima[k] ?? null) !== canonico(dopo[k] ?? null)) { (o.prima.campi ||= {})[k] = prima[k] ?? null; (o.dopo.campi ||= {})[k] = dopo[k] ?? null; n++; }
+  const ip = prima.blocchi.map((b) => b.id), id = dopo.blocchi.map((b) => b.id);
+  if (impronta(ip) !== impronta(id)) { o.ordinePrima = ip; o.ordineDopo = impronta(id); n++; }
+  const pp = prima.personaggi.map((p) => p.id), pd = dopo.personaggi.map((p) => p.id);
+  if (impronta(pp) !== impronta(pd)) { o.ordinePersPrima = pp; o.ordinePersDopo = impronta(pd); }
+  return n ? o : null;
+}
 export const MAX_REGISTRO = 5000;
 
 // applica una lista di operazioni; ctx = { utente, ruolo, ora }
 // ritorna { doc, voci } — doc è una copia nuova, l'originale non viene toccato
 export function applica(docIn, ops, ctx) {
+  const prec = _usati; _usati = new WeakSet();
+  try { return applicaDentro(docIn, ops, ctx); } finally { _usati = prec; }
+}
+function applicaDentro(docIn, ops, ctx) {
   const doc = normalizza(clona(docIn));
   const voci = [];
   ctx = { utente: 'locale', ruolo: 'admin', ora: new Date().toISOString(), ...ctx };

@@ -1,7 +1,3 @@
-// AiutoRegistApp — portinaio Cloudflare Worker (file unico da incollare nella dashboard)
-// GPverse — AiutoRegistApp — ideata e firmata da Paolo Galimberti
-// Generato da worker/src/index.js: non modificare a mano, rigenera con  npm run build-worker
-
 // js/model.js
 var SCHEMA = 1;
 var RUOLI = {
@@ -63,9 +59,21 @@ function normalizza(doc) {
   for (const b of doc.blocchi) if (b.tipo === "quadro") b.presenti ??= [];
   return doc;
 }
-function nuovoId(doc, pref) {
+function nuovoId(doc, pref, o) {
+  if (o && o.idProposto && _usati && !_usati.has(o) && /^q[a-z0-9]{6,16}$/.test(o.idProposto)) {
+    const id = pref + o.idProposto;
+    if (!idEsiste(doc, id)) {
+      _usati.add(o);
+      return id;
+    }
+  }
   doc.seq = (doc.seq || 0) + 1;
   return pref + doc.seq.toString(36).padStart(4, "0");
+}
+var _usati = null;
+var COLLEZIONI = ["blocchi", "personaggi", "note", "proposte", "prove", "diario"];
+function idEsiste(doc, id) {
+  return COLLEZIONI.some((c) => doc[c].some((x) => x.id === id));
 }
 var slug = (s) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "") || "p";
 var indice = (doc, id) => doc.blocchi.findIndex((b) => b.id === id);
@@ -124,7 +132,7 @@ var OPS = {
   "blocco.nuovo"(doc, o) {
     const tipi = ["battuta", "didascalia", "descrizione", "quadro", "atto"];
     if (!tipi.includes(o.tipo)) throw new ErroreOp("Tipo di blocco non valido");
-    const b = { id: nuovoId(doc, "b"), tipo: o.tipo };
+    const b = { id: nuovoId(doc, "b", o), tipo: o.tipo };
     if (o.tipo === "battuta") {
       servePers(doc, o.pers);
       b.pers = o.pers;
@@ -169,7 +177,7 @@ var OPS = {
     const pers2 = o.pers2 || b.pers;
     servePers(doc, pers2);
     b.testo = a;
-    const nb = { id: nuovoId(doc, "b"), tipo: "battuta", pers: pers2, testo: c, nuovo: true };
+    const nb = { id: nuovoId(doc, "b", o), tipo: "battuta", pers: pers2, testo: c, nuovo: true };
     doc.blocchi.splice(indice(doc, b.id) + 1, 0, nb);
     o._id = nb.id;
     return `Divisa battuta di ${sigla(doc, b.pers)}: seconda parte a ${sigla(doc, pers2)} (\xAB${corto(c)}\xBB)`;
@@ -290,7 +298,7 @@ var OPS = {
     serveBlocco(doc, o.blocco);
     const testo = String(o.testo || "").trim();
     if (!testo) throw new ErroreOp("La nota \xE8 vuota");
-    const n = { id: nuovoId(doc, "n"), blocco: o.blocco, tipo: o.tipo, testo, chi: ctx.utente, ts: ctx.ora, prova: doc.provaCorrente };
+    const n = { id: nuovoId(doc, "n", o), blocco: o.blocco, tipo: o.tipo, testo, chi: ctx.utente, ts: ctx.ora, prova: doc.provaCorrente };
     if (o.pianta) n.pianta = o.pianta;
     doc.note.push(n);
     o._id = n.id;
@@ -312,7 +320,7 @@ var OPS = {
   },
   // --- prove
   "prova.nuova"(doc, o, ctx) {
-    const p = { id: nuovoId(doc, "p"), data: String(o.data || ctx.ora.slice(0, 10)), titolo: String(o.titolo || "Prova"), note: String(o.note || ""), aperta: true };
+    const p = { id: nuovoId(doc, "p", o), data: String(o.data || ctx.ora.slice(0, 10)), titolo: String(o.titolo || "Prova"), note: String(o.note || ""), aperta: true };
     for (const x of doc.prove) x.aperta = false;
     doc.prove.push(p);
     doc.provaCorrente = p.id;
@@ -347,7 +355,7 @@ var OPS = {
     if (!testo && !ops.length) throw new ErroreOp("Appunto vuoto");
     if (o.blocco) serveBlocco(doc, o.blocco);
     if (ops.length) applica(doc, ops, { ...ctx, ruolo: "admin" });
-    const pr = { id: nuovoId(doc, "x"), chi: ctx.utente, da: String(o.da || "").slice(0, 60), ts: ctx.ora, prova: doc.provaCorrente, blocco: o.blocco || null, testo, ops, stato: "attesa" };
+    const pr = { id: nuovoId(doc, "x", o), chi: ctx.utente, da: String(o.da || "").slice(0, 60), ts: ctx.ora, prova: doc.provaCorrente, blocco: o.blocco || null, testo, ops, stato: "attesa" };
     doc.proposte.push(pr);
     o._id = pr.id;
     const chi = pr.da ? `${pr.da} (appuntato da ${ctx.utente})` : ctx.utente;
@@ -389,13 +397,13 @@ var OPS = {
   "diario.nota"(doc, o, ctx) {
     const testo = String(o.testo || "").trim();
     if (!testo) throw new ErroreOp("Nota di diario vuota");
-    const d = { id: nuovoId(doc, "d"), tipo: "nota", ts: ctx.ora, chi: ctx.utente, prova: doc.provaCorrente, titolo: String(o.titolo || ""), testo };
+    const d = { id: nuovoId(doc, "d", o), tipo: "nota", ts: ctx.ora, chi: ctx.utente, prova: doc.provaCorrente, titolo: String(o.titolo || ""), testo };
     doc.diario.push(d);
     o._id = d.id;
     return `Diario: ${corto(d.titolo || testo, 70)}`;
   },
   "diario.versione"(doc, o, ctx) {
-    const d = { id: nuovoId(doc, "d"), tipo: "versione", ts: ctx.ora, chi: ctx.utente, prova: doc.provaCorrente, titolo: String(o.titolo || "Versione"), testo: String(o.testo || ""), rif: o.rif || null };
+    const d = { id: nuovoId(doc, "d", o), tipo: "versione", ts: ctx.ora, chi: ctx.utente, prova: doc.provaCorrente, titolo: String(o.titolo || "Versione"), testo: String(o.testo || ""), rif: o.rif || null };
     doc.diario.push(d);
     o._id = d.id;
     return `Segnata versione \xAB${d.titolo}\xBB`;
@@ -466,6 +474,42 @@ var OPS = {
     }));
     return o.immagine !== void 0 ? "Caricata la grafica della locandina" : "Modificata l'impaginazione della locandina";
   },
+  // --- annulla una modifica: rimette com'erano le parti toccate, solo se nessuno le ha cambiate nel frattempo
+  "modifica.annulla"(doc, o) {
+    const conflitto = () => new ErroreOp("Non posso annullare: nel frattempo qualcuno ha modificato la stessa parte del copione", 409);
+    const P = o.prima || {}, D = o.dopo || {};
+    for (const c of COLLEZIONI) for (const id of Object.keys(D[c] || {})) {
+      if (canonico(doc[c].find((x) => x.id === id) || null) !== canonico(D[c][id])) throw conflitto();
+    }
+    if (o.ordineDopo && impronta(doc.blocchi.map((b) => b.id)) !== o.ordineDopo) throw conflitto();
+    if (o.ordinePersDopo && impronta(doc.personaggi.map((p) => p.id)) !== o.ordinePersDopo) throw conflitto();
+    for (const k of Object.keys(D.campi || {})) if (canonico(doc[k] ?? null) !== canonico(D.campi[k])) throw conflitto();
+    const ordineOra = doc.blocchi.map((b) => b.id);
+    for (const c of COLLEZIONI) for (const id of Object.keys(D[c] || {})) {
+      const vecchio = P[c]?.[id] ?? null, i = doc[c].findIndex((x) => x.id === id);
+      if (!vecchio) {
+        if (i >= 0) doc[c].splice(i, 1);
+      } else if (i >= 0) doc[c][i] = clona(vecchio);
+      else doc[c].push(clona(vecchio));
+    }
+    if (Array.isArray(o.ordinePrima)) {
+      const m = new Map(doc.blocchi.map((b) => [b.id, b]));
+      doc.blocchi = o.ordinePrima.map((id) => m.get(id)).filter(Boolean).concat(doc.blocchi.filter((b) => !o.ordinePrima.includes(b.id)));
+    }
+    if (Array.isArray(o.ordinePersPrima)) {
+      const m = new Map(doc.personaggi.map((p) => [p.id, p]));
+      doc.personaggi = o.ordinePersPrima.map((id) => m.get(id)).filter(Boolean).concat(doc.personaggi.filter((p) => !o.ordinePersPrima.includes(p.id)));
+    }
+    for (const k of Object.keys(P.campi || {})) doc[k] = clona(P.campi[k]);
+    const restano = new Set(doc.blocchi.map((b) => b.id));
+    for (const n of doc.note) if (!restano.has(n.blocco)) {
+      const j = ordineOra.indexOf(n.blocco);
+      let k = j - 1;
+      while (k >= 0 && !restano.has(ordineOra[k])) k--;
+      n.blocco = k >= 0 ? ordineOra[k] : doc.blocchi[0]?.id || n.blocco;
+    }
+    return "Annullato: " + corto(o.desc || "ultima modifica", 80);
+  },
   // --- sostituzione completa (import di un copione)
   "copione.importa"(doc, o) {
     const nuovo = normalizza(clona(o.copione));
@@ -477,8 +521,31 @@ var OPS = {
   }
 };
 var OPERAZIONI = Object.keys(OPS);
+function canonico(v) {
+  if (v === void 0) return "null";
+  if (v === null || typeof v !== "object") return JSON.stringify(v);
+  if (Array.isArray(v)) return "[" + v.map(canonico).join(",") + "]";
+  return "{" + Object.keys(v).filter((k) => v[k] !== void 0).sort().map((k) => JSON.stringify(k) + ":" + canonico(v[k])).join(",") + "}";
+}
+function impronta(ids) {
+  let h = 2166136261;
+  for (const ch of ids.join("|")) {
+    h ^= ch.charCodeAt(0);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36) + ":" + ids.length;
+}
 var MAX_REGISTRO = 5e3;
 function applica(docIn, ops, ctx) {
+  const prec = _usati;
+  _usati = /* @__PURE__ */ new WeakSet();
+  try {
+    return applicaDentro(docIn, ops, ctx);
+  } finally {
+    _usati = prec;
+  }
+}
+function applicaDentro(docIn, ops, ctx) {
   const doc = normalizza(clona(docIn));
   const voci = [];
   ctx = { utente: "locale", ruolo: "admin", ora: (/* @__PURE__ */ new Date()).toISOString(), ...ctx };
@@ -496,7 +563,7 @@ function applica(docIn, ops, ctx) {
 }
 
 // js/versione.js
-var VERSIONE = "V.0.1.2";
+var VERSIONE = "V.0.1.5";
 
 // worker/src/index.js
 var FIRMA = "GPverse \u2014 Paolo Galimberti \xB7 AiutoRegistApp";
@@ -740,7 +807,7 @@ var ROTTE = {
       const nuovo = await scriviCopione(env, ris.doc, sha, msg, io.utente);
       if (nuovo) return { shaPrima: sha, sha: nuovo, ctx, voci: ris.voci, ids: ris.ops.map((o) => o._id || null) };
     }
-    throw new Http(409, "Troppi salvataggi contemporanei, riprova");
+    throw new Http(503, "Troppi salvataggi contemporanei, riprova");
   },
   // immagini (locandina, foto del palco): nel repo dati, cartella assets/
   "POST /api/asset": async (req, env, c) => {

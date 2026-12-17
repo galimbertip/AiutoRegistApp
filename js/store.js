@@ -10,6 +10,8 @@ const LS = {
 };
 export { LS };
 
+const clonaOps = (ops) => JSON.parse(JSON.stringify(ops));
+
 export class ErroreRete extends Error { constructor(msg, codice) { super(msg); this.codice = codice; } }
 
 // ---------------------------------------------------------------- server
@@ -50,17 +52,55 @@ export class StoreRemoto {
   async esci() { try { await this.chiama('POST', '/api/esci', {}); } catch { /* niente */ } this.sessione = null; LS.del('sessione'); }
 
   // copione
+  // carica = copione del server + le modifiche ancora in coda su questo dispositivo
   async carica() {
     const r = await this.chiama('GET', '/api/copione');
-    this.doc = normalizza(r.doc); this.sha = r.sha; LS.set('cache', { doc: this.doc, sha: this.sha }); return this.doc;
+    let doc = normalizza(r.doc);
+    for (const v of this.coda()) { try { doc = applica(doc, clonaOps(v.ops), this.ctxLocale()).doc; } catch { /* la scarterà il server all'invio */ } }
+    this.doc = doc; this.sha = r.sha; LS.set('cache', { doc: this.doc, sha: this.sha }); return this.doc;
   }
   cache() { const c = LS.get('cache'); if (c) { this.doc = normalizza(c.doc); this.sha = c.sha; } return this.doc; }
   async esegui(ops) {
-    const r = await this.chiama('POST', '/api/op', { ops });
+    if (this.coda().length) return this.accoda(ops); // c'è già roba in attesa: l'ordine va rispettato
+    let r;
+    try { r = await this.chiama('POST', '/api/op', { ops }); }
+    catch (e) { if (e.codice === 0) return this.accoda(ops); throw e; }
     if (this.doc && r.shaPrima === this.sha) { // nessun altro ha salvato: applico qui le stesse operazioni
       this.doc = applica(this.doc, ops, r.ctx).doc; this.sha = r.sha; LS.set('cache', { doc: this.doc, sha: this.sha });
     } else await this.carica();
-    return { doc: this.doc, voci: r.voci, ids: r.ids };
+    return { doc: this.doc, voci: r.voci, ids: r.ids, ctx: r.ctx };
+  }
+  // ---- modifiche fatte senza rete: restano su questo dispositivo finché il server non risponde
+  coda() { return LS.get('coda', []); }
+  scartate() { return LS.get('scartate', []); }
+  dimenticaScartate() { LS.del('scartate'); }
+  ctxLocale() { return { utente: this.sessione?.nome || this.sessione?.utente || 'io', ruolo: this.sessione?.ruolo || 'lettore', ora: new Date().toISOString() }; }
+  accoda(ops) {
+    const ris = applica(this.doc, ops, this.ctxLocale()); // se non è valida si ferma qui
+    const coda = this.coda();
+    coda.push({ ops: clonaOps(ops), ts: new Date().toISOString(), desc: ris.voci[0]?.desc || 'modifica' });
+    if (!LS.set('coda', coda)) throw new ErroreRete('Memoria del browser piena: non riesco a tenere la modifica in attesa', 507);
+    this.doc = ris.doc; LS.set('cache', { doc: this.doc, sha: this.sha });
+    return { doc: this.doc, voci: ris.voci, ids: ris.ops.map((o) => o._id || null), inCoda: coda.length };
+  }
+  // invia la coda in ordine; si ferma al primo problema di rete. Le modifiche che il server rifiuta
+  // (es. battuta cancellata da un altro nel frattempo) finiscono tra le "scartate", con il motivo.
+  async svuotaCoda() {
+    if (this._svuoto || !this.coda().length) return { inviate: 0, scartate: [] };
+    this._svuoto = true; let inviate = 0; const scartate = [];
+    try {
+      for (let v = this.coda()[0]; v; v = this.coda()[0]) {
+        try { await this.chiama('POST', '/api/op', { ops: v.ops }); inviate++; }
+        catch (e) {
+          if (e.codice === 0 || e.codice === 401 || e.codice >= 500) break;
+          scartate.push({ ...v, errore: e.message });
+        }
+        LS.set('coda', this.coda().slice(1));
+      }
+      if (scartate.length) LS.set('scartate', [...this.scartate(), ...scartate]);
+      if (inviate || scartate.length) await this.carica().catch(() => {});
+    } finally { this._svuoto = false; }
+    return { inviate, scartate };
   }
   async cambiato() { const r = await this.chiama('GET', '/api/versione'); return r.sha !== this.sha; }
   storico(pagina = 1) { return this.chiama('GET', pagina > 1 ? '/api/storico/pagina?n=' + pagina : '/api/storico'); }
@@ -88,15 +128,19 @@ export class StoreLocale {
   async carica() { this.doc = normalizza(LS.get('copioneLocale') || nuovoCopione('Nuovo copione')); return this.doc; }
   cache() { return this.doc; }
   async esegui(ops) {
-    const ris = applica(this.doc, ops, { utente: this.sessione.nome, ruolo: 'admin' });
+    const ctx = { utente: this.sessione.nome, ruolo: 'admin', ora: new Date().toISOString() };
+    const ris = applica(this.doc, ops, ctx);
     if (!LS.set('copioneLocale', ris.doc)) throw new ErroreRete('Memoria del browser piena: fai un backup ed elimina il registro vecchio', 507);
     const prima = this.doc;
     this.doc = ris.doc;
     // istantanea dello stato PRECEDENTE (così si può tornare a com'era), al massimo ogni 3 ore o prima dei passaggi chiave
     const chiave = ops.some((o) => ['prova.chiudi', 'prova.nuova', 'copione.importa', 'quadro.ripristina'].includes(o.op));
     if (prima.blocchi.length) this.istantanea('Prima di: ' + (ris.voci[0]?.desc || 'modifiche'), chiave, prima).catch(() => {});
-    return { doc: this.doc, voci: ris.voci, ids: ris.ops.map((o) => o._id || null) };
+    return { doc: this.doc, voci: ris.voci, ids: ris.ops.map((o) => o._id || null), ctx };
   }
+  coda() { return []; }
+  scartate() { return []; }
+  async svuotaCoda() { return { inviate: 0, scartate: [] }; }
   async cambiato() { return false; }
   async caricaImmagine(nome, base64) { await idbImg('scrivi', { nome: 'assets/' + nome, base64 }); return 'assets/' + nome; }
   async urlImmagine(percorso) { const v = percorso && await idbImg('leggi', percorso); return v ? 'data:image/jpeg;base64,' + v.base64 : null; }

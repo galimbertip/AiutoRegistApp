@@ -3,11 +3,22 @@
 // A ogni rilascio aggiornare: VERSIONE, STORIA e CHANGELOG.md
 // All'avvio l'app confronta VERSIONE con l'ultima vista sul dispositivo e mostra le novità.
 
-export const VERSIONE = 'V.0.1.4';
+export const VERSIONE = 'V.0.1.5';
 export const NOME = 'AiutoRegistApp';
 export const MARCHIO = 'GPverse';
 
 export const STORIA = [
+  {
+    versione: 'V.0.1.5', data: '2026-12-17', titolo: 'Si lavora anche senza rete, e si può annullare',
+    novita: [
+      'Senza rete le modifiche non si perdono più: restano sul dispositivo (in alto compare ⏳ con il numero) e partono da sole appena torna la connessione',
+      'Se nel frattempo qualcuno ha cambiato la stessa battuta, la modifica in attesa non sovrascrive niente: ti avviso e ti dico quale rifare',
+      'Nuovo pulsante ↶ in alto (e Ctrl+Z sul PC): annulla l\'ultima modifica, con l\'anteprima di come torna il copione. Non tocca le modifiche fatte da altri nel frattempo',
+      'Attori e tecnici possono annullare la propria nota o ritirare la propria proposta',
+      'Promemoria backup: ogni 7 giorni in modalità locale, una volta al mese per l\'admin col server',
+      'Per l\'admin: avviso quando il server (portinaio) va aggiornato, con la guida',
+    ],
+  },
   {
     versione: 'V.0.1.4', data: '2026-12-12', titolo: 'Aggiornamenti che arrivano davvero',
     novita: [
